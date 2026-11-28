@@ -2,8 +2,8 @@ name: Watch Night Camp Patches
 
 on:
   schedule:
-    # ตรวจเช็คทุก 15 นาที ตลอด 24 ชั่วโมง (ฟรี 100% ทั้ง Public และ Private Repo)
-    - cron: '*/15 * * * *'
+    # ตรวจเช็คทุก 10 นาที ตลอด 24 ชั่วโมง (ฟรี 100% ทั้ง Public และ Private Repo)
+    - cron: '*/10 * * * *'
   workflow_dispatch:
     inputs:
       test_webhook:
