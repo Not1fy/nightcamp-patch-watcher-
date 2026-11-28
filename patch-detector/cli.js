@@ -16,6 +16,8 @@ const {
   hydrateStylesheetHashes
 } = require('./fetcher');
 const { compareSnapshots } = require('./differ');
+const { parseOnlineServerList } = require('./server-monitor');
+const { analyzePatchWithGemini } = require('./ai-analyst');
 const {
   C,
   formatThaiTime,
@@ -294,7 +296,7 @@ async function captureLiveSnapshot(store, options = {}) {
 
   const snapshotId = store.allocateSnapshotId(activeBuild, parsed.manifestHash);
   const snapshot = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     snapshotId,
     capturedAt: new Date().toISOString(),
     build: activeBuild,
@@ -307,6 +309,8 @@ async function captureLiveSnapshot(store, options = {}) {
     note: versionData?.note || '',
     notes: versionData?.notes || [],
     onlineServer,
+    onlineServerList: parseOnlineServerList(parsed.onlineServers, rootData?.onlineServer),
+    domainMigrationMap: parsed.domainMigrationMap || {},
     newsUrl,
     newsList: newsList.slice(0, 30),
     indexHtmlHash: parsed.indexHtmlHash,
@@ -323,8 +327,22 @@ async function captureLiveSnapshot(store, options = {}) {
   let kind = 'baseline';
 
   if (previousSnap && previousSnap.snapshotId !== snapshot.snapshotId) {
-    diffReport = compareSnapshots(previousSnap, snapshot, store);
+    diffReport = compareSnapshots(previousSnap, snapshot, store, {
+      watchKeywords: options.watchKeywords
+    });
     kind = diffReport.patchKind === 'official' ? 'official' : 'silent';
+
+    if (options.useAi !== false && process.env.GEMINI_API_KEY) {
+      if (!silentProgress) writeProgressLine('กำลังให้ Gemini AI สรุปการเปลี่ยนแปลงเป็นภาษาเกมเมอร์...');
+      const aiRes = await analyzePatchWithGemini(diffReport).catch((err) => ({
+        ok: false,
+        reason: err.message
+      }));
+      if (!silentProgress) clearProgressLine();
+      if (aiRes && aiRes.ok) {
+        diffReport.aiSummary = aiRes;
+      }
+    }
 
     const baseName = `diff_${previousSnap.snapshotId}_to_${snapshot.snapshotId}`;
     const mdPath = store.saveReport(`${baseName}.md`, generateMarkdownReport(diffReport));
@@ -388,6 +406,8 @@ async function handleCheck(store, flags = {}) {
     ciMode,
     hashCss,
     useEtags: false,
+    useAi: !flags['no-ai'],
+    watchKeywords: typeof flags.keywords === 'string' ? flags.keywords : process.env.DISCORD_WATCH_KEYWORDS || '',
     forceSnapshot: Boolean(flags.force)
   });
 

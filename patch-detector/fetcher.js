@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { extractDomainMigrationMap } = require('./server-monitor');
 
 const PLAY_ORIGIN = 'https://play.nightcamp.app';
 const SITE_ORIGIN = 'https://nightcamp.app';
@@ -340,6 +341,7 @@ function parseBuildIndexHtml(html) {
   return {
     metaBuild: ncBuildMatch ? ncBuildMatch[1].trim() : null,
     onlineServers: ncServersMatch ? ncServersMatch[1].trim() : null,
+    domainMigrationMap: extractDomainMigrationMap(text),
     scripts,
     inlineScripts,
     stylesheets,

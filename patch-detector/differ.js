@@ -1,5 +1,8 @@
 'use strict';
 
+const { analyzeDatamine } = require('./dataminer');
+const { analyzeServerAndAnnouncements } = require('./server-monitor');
+
 // Gameplay & system signal patterns (identifier-friendly for camelCase & SNAKE_CASE)
 const SIGNAL_PATTERNS = [
   { tag: 'Combat/Skill', re: /(skill|dmg|damage|crit|cooldown|casttime|poison|burn|stun|buff|debuff|(?:^|[^a-z])(?:atk|matk|def|mdef|aoe|dps|cd)(?:[^a-z]|$))/i },
@@ -112,17 +115,19 @@ function matchScripts(oldScripts = [], newScripts = []) {
   }
 
   // Tier 3: Neighbor unchanged anchor slot matching (only when module names don't conflict)
-  function getAnchors(list, targetIndex) {
+  function getAnchors(list, targetEntry) {
+    const pos = list.indexOf(targetEntry);
+    const pivot = pos >= 0 ? pos : Math.max(0, Math.min(list.length - 1, Number(targetEntry?.index) || 0));
     let left = '__START__';
-    for (let i = targetIndex - 1; i >= 0; i--) {
-      if (unchangedHashes.has(list[i].hash)) {
+    for (let i = pivot - 1; i >= 0; i--) {
+      if (list[i] && unchangedHashes.has(list[i].hash)) {
         left = list[i].hash;
         break;
       }
     }
     let right = '__END__';
-    for (let i = targetIndex + 1; i < list.length; i++) {
-      if (unchangedHashes.has(list[i].hash)) {
+    for (let i = pivot + 1; i < list.length; i++) {
+      if (list[i] && unchangedHashes.has(list[i].hash)) {
         right = list[i].hash;
         break;
       }
@@ -133,7 +138,7 @@ function matchScripts(oldScripts = [], newScripts = []) {
   const addedByAnchor = new Map();
   for (const a of addedPool) {
     if (matchedNew.has(a.hash)) continue;
-    const key = getAnchors(newScripts, a.index);
+    const key = getAnchors(newScripts, a);
     if (!addedByAnchor.has(key)) addedByAnchor.set(key, []);
     addedByAnchor.get(key).push(a);
   }
@@ -141,7 +146,7 @@ function matchScripts(oldScripts = [], newScripts = []) {
   const removedByAnchor = new Map();
   for (const r of removedPool) {
     if (matchedOld.has(r.hash)) continue;
-    const key = getAnchors(oldScripts, r.index);
+    const key = getAnchors(oldScripts, r);
     if (!removedByAnchor.has(key)) removedByAnchor.set(key, []);
     removedByAnchor.get(key).push(r);
   }
@@ -428,6 +433,66 @@ function compareInlineScripts(oldInline = [], newInline = []) {
   return changes;
 }
 
+function parseWatchKeywords(rawKeywords) {
+  if (Array.isArray(rawKeywords)) {
+    return rawKeywords.map((k) => String(k || '').trim().toLowerCase()).filter((k) => k.length >= 2);
+  }
+  return String(rawKeywords || '')
+    .split(/[,;\n]+/)
+    .map((k) => k.trim().toLowerCase())
+    .filter((k) => k.length >= 2);
+}
+
+function matchWatchlistKeywords(diffReport, rawKeywords) {
+  const keywords = parseWatchKeywords(rawKeywords);
+  if (keywords.length === 0) return [];
+
+  const matches = [];
+  for (const kw of keywords) {
+    const matchedFiles = new Set();
+    let matchedInNotes = false;
+
+    for (const note of diffReport.to?.notes || []) {
+      if (String(note).toLowerCase().includes(kw)) {
+        matchedInNotes = true;
+      }
+    }
+
+    for (const f of diffReport.modifiedFiles || []) {
+      const metaHay = `${f.label} ${f.moduleName || ''} ${f.comment || ''} ${f.headerSummary || ''}`.toLowerCase();
+      if (metaHay.includes(kw)) {
+        matchedFiles.add(f.label);
+        continue;
+      }
+      let hit = false;
+      for (const hunk of f.hunks || []) {
+        for (const l of hunk.lines || []) {
+          if (l.type !== 'context' && String(l.text || '').toLowerCase().includes(kw)) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) break;
+      }
+      if (hit) matchedFiles.add(f.label);
+    }
+
+    for (const f of diffReport.addedFiles || []) {
+      const hay = `${f.label} ${f.headerSummary || ''} ${(f.previewLines || []).join(' ')}`.toLowerCase();
+      if (hay.includes(kw)) matchedFiles.add(f.label);
+    }
+
+    if (matchedInNotes || matchedFiles.size > 0) {
+      matches.push({
+        keyword: kw,
+        matchedInNotes,
+        files: Array.from(matchedFiles).slice(0, 8)
+      });
+    }
+  }
+  return matches;
+}
+
 function compareSnapshots(oldSnap, newSnap, store, options = {}) {
   const contextLines = options.contextLines ?? 3;
   const scriptMatch = matchScripts(oldSnap?.scripts || [], newSnap?.scripts || []);
@@ -528,7 +593,7 @@ function compareSnapshots(oldSnap, newSnap, store, options = {}) {
   const oldNewsSet = new Set((oldSnap?.newsList || []).map((n) => n.url));
   const newNewsArticles = (newSnap?.newsList || []).filter((n) => !oldNewsSet.has(n.url));
 
-  return {
+  const report = {
     generatedAt: new Date().toISOString(),
     patchKind,
     versionChanged,
@@ -573,14 +638,29 @@ function compareSnapshots(oldSnap, newSnap, store, options = {}) {
     removedFiles,
     cssDiff,
     inlineDiff,
-    newNewsArticles
+    newNewsArticles,
+    datamine: null,
+    serverMonitor: null,
+    watchlistMatches: [],
+    aiSummary: null
   };
+
+  report.datamine = analyzeDatamine(report, newSnap?.build);
+  report.serverMonitor = analyzeServerAndAnnouncements(oldSnap, newSnap, report);
+  report.watchlistMatches = matchWatchlistKeywords(
+    report,
+    options.watchKeywords ?? process.env.DISCORD_WATCH_KEYWORDS ?? ''
+  );
+
+  return report;
 }
 
 module.exports = {
   matchScripts,
   computeUnifiedDiff,
   extractSignals,
+  parseWatchKeywords,
+  matchWatchlistKeywords,
   compareSnapshots,
   displayLabelForScript
 };

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastCheckedAt": "2026-11-28T12:42:05.262Z",
+  "lastCheckedAt": "2026-11-28T13:28:51.554Z",
   "etags": {
     "versionJson": "W/\"d0624b90e0b9abd8c28b6ddad62b3efc\"",
     "rootHtml": "\"7d629350eb88ec1fce29ff8b01b5804f\"",
@@ -29,7 +29,7 @@
       "build": "game-20261128-1729",
       "version": "0.3.146",
       "date": "2026-11-28T10:30:52.137Z",
-      "capturedAt": "2026-11-28T12:01:51.625Z",
+      "capturedAt": "2026-11-28T13:28:51.074Z",
       "force": true,
       "kind": "baseline",
       "scriptCount": 745,

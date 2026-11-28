@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "snapshotId": "game-20261128-1729",
-  "capturedAt": "2026-11-28T12:01:51.625Z",
+  "capturedAt": "2026-11-28T13:28:51.074Z",
   "build": "game-20261128-1729",
   "versionJsonBuild": "game-20261128-1729",
   "redirectBuild": "game-20261128-1729",
@@ -25,6 +25,16 @@
     "iPhone และ iPad ใช้นิ้วเลื่อนรายการในหน้าต่างได้ เอฟเฟกต์ใหม่ของ Assassin สถานะ ปฏิกิริยาธาตุ และบัฟ"
   ],
   "onlineServer": "https://d3r3u4zj8ommjo.cloudfront.net",
+  "onlineServerList": [
+    "https://d3r3u4zj8ommjo.cloudfront.net"
+  ],
+  "domainMigrationMap": {
+    "d2a61hdgyafpnr.cloudfront.net": "d16451u9424p9b.cloudfront.net",
+    "d2997ztpjqsywh.cloudfront.net": "d3r3u4zj8ommjo.cloudfront.net",
+    "dyshge8p0zgba.cloudfront.net": "d1usbv5dlg0l6l.cloudfront.net",
+    "d1feuao0oi57id.cloudfront.net": "dnz5iv5aadxe3.cloudfront.net",
+    "d1goulov3rzi6e.cloudfront.net": "dpcfz5m85vdm9.cloudfront.net"
+  },
   "newsUrl": "https://nightcamp.app/news/patch-0-3-146",
   "newsList": [
     {

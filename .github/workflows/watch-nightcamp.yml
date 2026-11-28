@@ -39,11 +39,19 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_webhook == true }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WATCH_KEYWORDS: ${{ vars.DISCORD_WATCH_KEYWORDS }}
+          REPORT_BASE_URL: ${{ vars.REPORT_BASE_URL }}
         run: node index.js test-webhook
 
-      - name: Check Night Camp for new patch or silent hotfix
+      - name: Check Night Camp for new patch, silent hotfix, datamine & server changes
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          DISCORD_PING_OFFICIAL: ${{ vars.DISCORD_PING_OFFICIAL }}
+          DISCORD_PING_SILENT: ${{ vars.DISCORD_PING_SILENT }}
+          DISCORD_WATCH_KEYWORDS: ${{ vars.DISCORD_WATCH_KEYWORDS }}
           REPORT_BASE_URL: ${{ vars.REPORT_BASE_URL }}
         run: node index.js check --ci
 

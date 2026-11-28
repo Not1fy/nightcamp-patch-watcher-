@@ -1,64 +1,39 @@
-# ☁️ คู่มือติดตั้ง Night Camp Patch Detector บน GitHub Actions (รันฟรี 24 ชม. ไม่ต้องเปิดคอม)
+# ☁️ คู่มือตั้งค่า Night Camp Patch Detector v2.0 (GitHub Actions 24 ชม.)
 
-ชุดนี้เตรียมทุกอย่างไว้ครบแล้ว รวมถึงต้นฉบับแพตช์ `v0.3.146` (`game-20261128-1729`) และไฟล์ Workflow (`.github/workflows/watch-nightcamp.yml`)
-
----
-
-## ขั้นตอนที่ 1: สร้าง Discord Webhook (สำหรับรับแจ้งเตือน)
-1. เข้า Discord เซิร์ฟเวอร์ของคุณ → คลิกเฟือง **Edit Channel (แก้ไขห้อง)** ที่ต้องการให้บอทแจ้งเตือน
-2. ไปที่ **Integrations (การเชื่อมต่อ)** → **Webhooks** → กด **New Webhook**
-3. ตั้งชื่อเช่น `Night Camp Patch Bot` แล้วกด **Copy Webhook URL** เก็บไว้ *(อย่าให้คนอื่นเห็นลิงก์นี้!)*
+ระบบ v2.0 รองรับครบทั้ง **ตรวจจับ 4 ชั้น + Deep Code Diff + 🤖 Gemini AI สรุปภาษาเกมเมอร์ + 🕵️ Datamine & Spoiler Radar + 📡 Server & Announcement Monitor + ⭐ Watchlist & Smart Role Ping**
 
 ---
 
-## ขั้นตอนที่ 2: สร้าง Repository บน GitHub และอัปโหลดไฟล์ชุดนี้
-1. เข้า [https://github.com/new](https://github.com/new)
-2. ตั้งชื่อ Repo เช่น `nightcamp-patch-watcher`
-   - เลือก **Public** = ฟรีไม่จำกัดนาทีตลอดไป *(แนะนำ — โค้ดนี้ไม่มีความลับใด ๆ เพราะ Webhook อยู่ใน Secrets แยกต่างหาก)*
-   - หรือเลือก **Private** = ฟรีเดือนละ 2,000 นาที *(ตั้งเช็คทุก 15 นาทีใช้ ~400–600 นาที/เดือน อยู่ในโควตาฟรีสบาย ๆ)*
-3. กด **Create repository**
-4. อัปโหลดไฟล์ทั้งหมดในโฟลเดอร์ `Nightcamp-Patch-Detector-GitHub` ขึ้น Repo นี้ (สามารถใช้ **GitHub Desktop** หรือรันคำสั่งด้านล่างในโฟลเดอร์นี้):
-   ```bash
-   git init -b main
-   git add .
-   git commit -m "init: Night Camp Patch Detector 24/7"
-   git remote add origin https://github.com/<ชื่อผู้ใช้ของคุณ>/nightcamp-patch-watcher.git
-   git push -u origin main
-   ```
+## 1. ตั้งค่าหลักที่ต้องมี (Secrets)
+ไปที่หน้า Repo บน GitHub → **Settings → Secrets and variables → Actions → แท็บ Secrets**:
+
+| Secret Name | จำเป็นไหม | วิธีได้มา |
+| :--- | :---: | :--- |
+| `DISCORD_WEBHOOK_URL` | **จำเป็น** | ลิงก์ Discord Webhook ของห้องที่ต้องการให้แจ้งเตือน |
+| `GEMINI_API_KEY` | แนะนำ (ฟรี!) | ขอคีย์ฟรีได้ที่ [https://aistudio.google.com/apikey](https://aistudio.google.com/apikey) เพื่อให้ AI แปลโค้ด Diff เป็นภาษาไทยอ่านง่ายส่งเข้า Discord อัตโนมัติ *(ถ้ายังไม่ใส่ ระบบจะยังทำงานปกติแค่ข้ามส่วน AI)* |
 
 ---
 
-## ขั้นตอนที่ 3: ใส่ Discord Webhook ใน GitHub Secrets (ปลอดภัย 100%)
-1. เข้าหน้า Repo ของคุณบน GitHub → ไปที่แท็บ **Settings**
-2. เมนูซ้ายเลือก **Secrets and variables** → **Actions**
-3. กดปุ่มเขียว **New repository secret**
-   - **Name:** `DISCORD_WEBHOOK_URL`
-   - **Secret:** วางลิงก์ Discord Webhook ที่ก๊อปมาในขั้นตอนที่ 1
-4. กด **Add secret**
+## 2. ตั้งค่าเสริมแบบโปร (Variables — ไม่ต้อง Hardcode)
+ไปที่ **Settings → Secrets and variables → Actions → แท็บ Variables → New repository variable**:
+
+| Variable Name | ตัวอย่างค่า | หน้าที่ |
+| :--- | :--- | :--- |
+| `REPORT_BASE_URL` | `https://not1fy.github.io/nightcamp-patch-watcher-/patch-data/reports` | แนบปุ่ม **`🌐 เปิด Visual HTML Diff`** ใน Discord ให้กดเปิดดูจากมือถือได้เลย *(ต้องเปิด GitHub Pages ก่อนตามข้อ 3)* |
+| `DISCORD_PING_OFFICIAL` | `<@&123456789012345678>` หรือ `@everyone` | แท็ก Role/ทุกคน อัตโนมัติเฉพาะเมื่อออก **Official Patch / Force Reload** |
+| `DISCORD_PING_SILENT` | *(ปล่อยว่างไว้ = เงียบไม่แท็ก)* | ถ้าอยากให้แท็กตอน Silent Hotfix ด้วย ค่อยใส่ `<@&ROLE_ID>` |
+| `DISCORD_WATCH_KEYWORDS` | `assassin,baphomet,rune,drop,pet` | คำสำคัญที่อยากจับตาเป็นพิเศษ (คั่นด้วยจุลภาค) — ถ้าแพตช์แก้โดนคำเหล่านี้ Embed จะเปลี่ยนเป็นสีม่วงพร้อมป้าย **`⭐ Watchlist Match`** |
 
 ---
 
-## ขั้นตอนที่ 4: เปิดสิทธิ์ให้ Workflow บันทึก Snapshot & ทดสอบยิงเข้า Discord!
-1. ไปที่แท็บ **Settings** → เมนูซ้าย **Actions** → **General**
-2. เลื่อนลงมาที่ **Workflow permissions** → ติ๊กเลือก **Read and write permissions** แล้วกด **Save**
-3. ไปที่แท็บ **Actions** ด้านบน → คลิก **Watch Night Camp Patches** ทางซ้าย
-4. กดปุ่ม **Run workflow** (มุมขวา) → ติ๊กช่อง **`ส่งข้อความทดสอบเข้า Discord Webhook`** → กดปุ่มเขียว **Run workflow**
-5. รอ ~15 วินาที จะมีกล่องสีเขียวเด้งเข้าห้อง Discord ของคุณว่า **`✅ Night Camp Patch Detector เชื่อมต่อสำเร็จ!`** — แปลว่าพร้อมทำงาน 24 ชั่วโมงแล้วครับ!
+## 3. เปิดหน้าเว็บ Visual HTML Diff ออนไลน์ฟรี (GitHub Pages)
+1. ไปที่ **Settings → Pages**
+2. ตรง **Build and deployment** → Source = **Deploy from a branch** → Branch = **`main`** โฟลเดอร์ **`/ (root)`** → กด **Save**
+3. รอ ~1 นาที จะเปิดหน้าคลังรายงานทั้งหมดได้ทันทีที่:
+   `https://<ชื่อผู้ใช้ของคุณ>.github.io/<ชื่อRepo>/patch-data/reports/`
 
 ---
 
-## 💡 ตัวเลือกเสริม: เปิดอ่านรายงาน HTML Visual Diff บนเว็บจากมือถือได้เลย (GitHub Pages)
-1. ไปที่ **Settings** → **Pages**
-2. ตรง **Build and deployment** เลือก Source = **Deploy from a branch** → Branch = **`main`** โฟลเดอร์ `/ (root)` → กด **Save**
-3. กลับไปที่ **Settings** → **Secrets and variables** → **Actions** → แท็บ **Variables** → กด **New repository variable**:
-   - **Name:** `REPORT_BASE_URL`
-   - **Value:** `https://<ชื่อผู้ใช้ของคุณ>.github.io/<ชื่อRepo>/patch-data/reports`
-4. พอมีแพตช์ใหม่เข้า Discord จะมีลิงก์ **`🌐 เปิด Visual HTML Diff`** ให้จิ้มเปิดอ่านโค้ดสีเขียว/แดงสวย ๆ บนมือถือหรือคอมได้ทันที!
-
----
-
-## ⚙ การปรับความถี่ในการเช็ค
-เปิดไฟล์ `.github/workflows/watch-nightcamp.yml` แล้วแก้บรรทัด `cron`:
-- ทุก 10 นาที: `'*/10 * * * *'`
-- ทุก 15 นาที (ค่าเริ่มต้น): `'*/15 * * * *'`
-- ทุก 30 นาที: `'*/30 * * * *'`
+## 4. กดทดสอบว่าทุกฟีเจอร์ติดครบแล้ว
+ไปที่แท็บ **Actions → Watch Night Camp Patches → Run workflow** → ติ๊กช่อง **`ส่งข้อความทดสอบเข้า Discord Webhook`** → กด **Run workflow**
+กล่องสีเขียวใน Discord จะสรุปสถานะให้ดูเลยว่า `Gemini AI`, `Watchlist`, และ `Visual HTML Pages` เปิดใช้งานครบแล้วหรือยังครับ!
