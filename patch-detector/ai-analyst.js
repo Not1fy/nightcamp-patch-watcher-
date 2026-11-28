@@ -1,10 +1,10 @@
 'use strict';
 
 const DEFAULT_MODEL_CHAIN = [
-  'gemini-4-neon',
   'gemini-4-hydrogen',
   'gemini-3.8-flash',
-  'gemini-flash-latest'
+  'gemini-flash-latest',
+  'gemini-4-neon'
 ];
 
 const MAX_PROMPT_DIFF_CHARS = 13500;
