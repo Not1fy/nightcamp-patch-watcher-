@@ -1,9 +1,42 @@
 #!/usr/bin/env node
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
-const { spawn } = require('child_process');
+const { spawn, execFileSync } = require('child_process');
+
+// Zero-dependency .env loader (does not overwrite existing OS/CI environment variables)
+function loadLocalEnv() {
+  const candidates = [
+    path.join(process.cwd(), '.env'),
+    path.join(__dirname, '..', '.env')
+  ];
+  for (const envPath of candidates) {
+    if (!fs.existsSync(envPath)) continue;
+    try {
+      const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line || line.startsWith('#')) continue;
+        const eq = line.indexOf('=');
+        if (eq <= 0) continue;
+        const key = line.slice(0, eq).trim();
+        let val = line.slice(eq + 1).trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        if (key && process.env[key] === undefined) {
+          process.env[key] = val;
+        }
+      }
+      break;
+    } catch {
+      // ignore unreadable .env
+    }
+  }
+}
+loadLocalEnv();
 
 const { PatchStore } = require('./store');
 const {
@@ -484,18 +517,47 @@ async function handleCheck(store, flags = {}) {
   return result;
 }
 
+function tryAutoPushReports(repoDir, label) {
+  try {
+    const opts = { cwd: repoDir, stdio: 'pipe', timeout: 25000 };
+    execFileSync('git', ['add', '-f', 'patch-data/state.json', 'patch-data/snapshots', 'patch-data/reports'], opts);
+    const staged = execFileSync('git', ['diff', '--cached', '--name-only'], { ...opts, encoding: 'utf8' }).trim();
+    if (!staged) return false;
+    execFileSync('git', ['commit', '-m', `chore(patch): detect Night Camp ${label} [skip ci]`], opts);
+    execFileSync('git', ['push'], {
+      ...opts,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
+    });
+    return true;
+  } catch (err) {
+    console.error(`  ${C.yellow}⚠ Auto-push ไปยัง GitHub ไม่สำเร็จ: ${err.message}${C.reset}`);
+    return false;
+  }
+}
+
 async function handleWatch(store, flags = {}, options = {}) {
-  const intervalSec = Math.max(15, Math.min(3600, Number(flags.interval) || 60));
+  const intervalSec = Math.max(15, Math.min(3600, Number(flags.interval) || Number(process.env.WATCH_INTERVAL_SECONDS) || 60));
   const downloadCas = !flags['no-cas'];
   const hashCss = !flags['no-css'];
+  const autoPush = Boolean(flags['auto-push'] || String(process.env.AUTO_PUSH_REPORTS || '').toLowerCase() === 'true');
   const webhookUrl = typeof flags.webhook === 'string' ? flags.webhook : process.env.DISCORD_WEBHOOK_URL || null;
+  const watchKeywords = typeof flags.keywords === 'string' ? flags.keywords : process.env.DISCORD_WATCH_KEYWORDS || '';
   const returnToMenuOnSigint = Boolean(options.returnToMenuOnSigint);
 
   console.log('');
   console.log(`${C.cyan}${C.bold}👀 เริ่มโหมดเฝ้าแพตช์ Night Camp อัตโนมัติ (เช็คทุก ${intervalSec} วินาที)${C.reset}`);
   console.log(`   ${C.dim}ประหยัดเน็ตด้วย ETag (If-None-Match) | กด Ctrl+C เพื่อหยุด${C.reset}`);
   if (webhookUrl) {
-    console.log(`   ${C.magenta}Discord Webhook: เปิดใช้งาน${C.reset}`);
+    console.log(`   ${C.magenta}Discord Webhook : เปิดใช้งาน ✅${C.reset}`);
+  }
+  if (process.env.GEMINI_API_KEY) {
+    console.log(`   ${C.magenta}Gemini AI       : เปิดใช้งาน ✅${C.reset}`);
+  }
+  if (watchKeywords) {
+    console.log(`   ${C.yellow}Watchlist       : ${watchKeywords}${C.reset}`);
+  }
+  if (autoPush) {
+    console.log(`   ${C.cyan}Auto-Push Pages : เปิดใช้งาน ✅ (อัปเดต GitHub Pages อัตโนมัติเมื่อเจอแพตช์)${C.reset}`);
   }
 
   // Ensure baseline exists first
@@ -530,6 +592,8 @@ async function handleWatch(store, flags = {}, options = {}) {
         downloadCas,
         hashCss,
         useEtags: true,
+        useAi: !flags['no-ai'],
+        watchKeywords,
         silentProgress: true
       });
 
@@ -541,9 +605,18 @@ async function handleWatch(store, flags = {}, options = {}) {
           console.log(`  ${C.green}🌐 HTML Report:${C.reset} ${res.reportPaths.htmlPath}`);
           if (flags.open) openFileInBrowser(res.reportPaths.htmlPath);
         }
+        if (autoPush) {
+          const pushed = tryAutoPushReports(
+            path.dirname(store.dataDir),
+            `v${res.snapshot.version} (${res.snapshot.build})`
+          );
+          if (pushed) {
+            console.log(`  ${C.cyan}☁️ Push รายงานขึ้น GitHub Pages เรียบร้อยแล้ว${C.reset}`);
+          }
+        }
         if (webhookUrl) {
           try {
-            await sendDiscordWebhook(webhookUrl, res.diffReport);
+            await sendDiscordWebhook(webhookUrl, res.diffReport, buildCiReportLinks(res.reportPaths));
             console.log(`  ${C.magenta}📣 ส่งแจ้งเตือนเข้า Discord Webhook แล้ว${C.reset}`);
           } catch (err) {
             console.error(`  ${C.red}⚠ Webhook Error: ${err.message}${C.reset}`);
@@ -554,6 +627,17 @@ async function handleWatch(store, flags = {}, options = {}) {
         process.stdout.write('\x07');
         console.log(`\n${C.cyan}[${nowStr}] 📰 พบข่าวแพตช์ใหม่:${C.reset}`);
         res.newlyPublishedNews.forEach((a) => console.log(`   • ${a.url}`));
+        if (autoPush) {
+          tryAutoPushReports(path.dirname(store.dataDir), 'news update');
+        }
+        if (webhookUrl) {
+          try {
+            await sendDiscordNewsWebhook(webhookUrl, res.newlyPublishedNews, res.state);
+            console.log(`  ${C.magenta}📣 ส่งแจ้งเตือนข่าวใหม่เข้า Discord Webhook แล้ว${C.reset}`);
+          } catch (err) {
+            console.error(`  ${C.red}⚠ Webhook Error: ${err.message}${C.reset}`);
+          }
+        }
       } else {
         const st = res.state;
         const tag = res.status === 'unchanged-304' ? '304 Not Modified' : 'No Change';
