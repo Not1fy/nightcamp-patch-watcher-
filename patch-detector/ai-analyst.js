@@ -1,9 +1,10 @@
 'use strict';
 
 const DEFAULT_MODEL_CHAIN = [
-  'gemini-2.5-flash',
-  'gemini-2.0-flash',
-  'gemini-1.5-flash'
+  'gemini-flash-latest',
+  'gemini-flash-lite-latest',
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite'
 ];
 
 const MAX_PROMPT_DIFF_CHARS = 13500;
@@ -185,7 +186,7 @@ async function analyzePatchWithGemini(diffReport, options = {}) {
           contents: [{ role: 'user', parts: [{ text: userContent }] }],
           generationConfig: {
             temperature: 0.2,
-            maxOutputTokens: 1024,
+            maxOutputTokens: 2048,
             responseMimeType: 'application/json'
           }
         }),
