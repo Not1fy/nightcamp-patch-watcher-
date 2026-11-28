@@ -1,0 +1,95 @@
+name: Watch Night Camp Patches
+
+on:
+  schedule:
+    # ตรวจเช็คทุก 15 นาที ตลอด 24 ชั่วโมง (ฟรี 100% ทั้ง Public และ Private Repo)
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_webhook:
+        description: 'ส่งข้อความทดสอบเข้า Discord Webhook เพื่อเช็คว่าเชื่อมต่อติดไหม'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightcamp-patch-watch
+  cancel-in-progress: false
+
+jobs:
+  detect-patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Send test Discord notification (manual toggle)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_webhook == true }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node index.js test-webhook
+
+      - name: Check Night Camp for new patch or silent hotfix
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          REPORT_BASE_URL: ${{ vars.REPORT_BASE_URL }}
+        run: node index.js check --ci
+
+      - name: Commit new snapshot and diff reports if changed
+        id: commit_changes
+        run: |
+          git config user.name "NightCamp Patch Bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # Stage ONLY lightweight metadata, snapshots, and reports (never cas/*.js)
+          git add -f patch-data/state.json 2>/dev/null || true
+          git add -f patch-data/snapshots/ 2>/dev/null || true
+          git add -f patch-data/reports/ 2>/dev/null || true
+
+          # Commit only when a new snapshot, report, or newly discovered news URL changed (never spam on lastCheckedAt)
+          SHOULD_COMMIT=$(node -e '
+            const fs = require("fs");
+            const { execSync } = require("child_process");
+            const norm = (obj) => JSON.stringify({
+              latestSnapshotId: obj.latestSnapshotId,
+              latestBuild: obj.latestBuild,
+              latestVersion: obj.latestVersion,
+              latestManifestHash: obj.latestManifestHash,
+              latestNewsUrls: obj.latestNewsUrls || []
+            });
+            const cur = JSON.parse(fs.readFileSync("patch-data/state.json", "utf8"));
+            let prev = null;
+            try { prev = JSON.parse(execSync("git show HEAD:patch-data/state.json", { encoding: "utf8", stdio: ["pipe","pipe","ignore"] })); } catch {}
+            const staged = execSync("git diff --cached --name-only -- patch-data/snapshots/ patch-data/reports/", { encoding: "utf8" }).trim();
+            console.log(staged || !prev || norm(cur) !== norm(prev) ? "true" : "false");
+          ')
+
+          if [ "$SHOULD_COMMIT" = "true" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            VER=$(node -e "const s=require('./patch-data/state.json'); console.log('v'+(s.latestVersion||'?')+' ('+(s.latestBuild||'?')+')');")
+            git commit -m "chore(patch): detect Night Camp ${VER} [skip ci]"
+            git push
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No new patch, report, or news article to commit."
+          fi
+
+      - name: Upload HTML & Markdown Diff Reports as Artifact
+        if: ${{ steps.commit_changes.outputs.changed == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightcamp-patch-reports-${{ github.run_id }}
+          path: patch-data/reports/
+          retention-days: 30

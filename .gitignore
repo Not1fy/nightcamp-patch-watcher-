@@ -1,0 +1,8 @@
+# Exclude heavy CAS JS cache from Git (fetched on-demand when a patch changes)
+patch-data/cas/
+*.backup
+*.tmp
+*.log
+.env
+.env.*
+node_modules/

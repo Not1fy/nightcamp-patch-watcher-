@@ -1,0 +1,20 @@
+{
+  "name": "nightcamp-patch-watcher",
+  "version": "1.0.0",
+  "description": "24/7 GitHub Actions Patch Detector & /cas/*.js Deep Diff for Night Camp (play.nightcamp.app)",
+  "main": "index.js",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "check": "node index.js check",
+    "check:ci": "node index.js check --ci",
+    "watch": "node index.js watch",
+    "diff": "node index.js diff",
+    "news": "node index.js news",
+    "history": "node index.js history",
+    "test-webhook": "node index.js test-webhook"
+  }
+}

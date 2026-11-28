@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "lastCheckedAt": "2026-11-28T12:42:05.262Z",
+  "etags": {
+    "versionJson": "W/\"d0624b90e0b9abd8c28b6ddad62b3efc\"",
+    "rootHtml": "\"7d629350eb88ec1fce29ff8b01b5804f\"",
+    "sitemapXml": null
+  },
+  "latestSnapshotId": "game-20261128-1729",
+  "latestBuild": "game-20261128-1729",
+  "latestVersion": "0.3.146",
+  "latestOnlineServer": "https://d3r3u4zj8ommjo.cloudfront.net",
+  "latestManifestHash": "e5883cd49487b030621e61adc597b57f1a8f77d6695057b5b20ab495557cc257",
+  "latestNewsUrls": [
+    "https://nightcamp.app/news/patch-0-3-146",
+    "https://nightcamp.app/news/patch-0-3-145",
+    "https://nightcamp.app/news/patch-0-3-144",
+    "https://nightcamp.app/news/patch-0-3-143",
+    "https://nightcamp.app/news/patch-0-3-142",
+    "https://nightcamp.app/news/patch-0-3-140-0-3-141",
+    "https://nightcamp.app/news/patch-0-3-139",
+    "https://nightcamp.app/news/patch-0-3-138",
+    "https://nightcamp.app/news/patch-0-3-137",
+    "https://nightcamp.app/news/patch-0-3-135-0-3-136"
+  ],
+  "history": [
+    {
+      "snapshotId": "game-20261128-1729",
+      "build": "game-20261128-1729",
+      "version": "0.3.146",
+      "date": "2026-11-28T10:30:52.137Z",
+      "capturedAt": "2026-11-28T12:01:51.625Z",
+      "force": true,
+      "kind": "baseline",
+      "scriptCount": 745,
+      "cssCount": 82,
+      "manifestHash": "e5883cd49487b030621e61adc597b57f1a8f77d6695057b5b20ab495557cc257",
+      "newsUrl": "https://nightcamp.app/news/patch-0-3-146"
+    }
+  ]
+}
