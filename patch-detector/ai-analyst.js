@@ -1,10 +1,10 @@
 'use strict';
 
 const DEFAULT_MODEL_CHAIN = [
-  'gemini-flash-latest',
-  'gemini-flash-lite-latest',
-  'gemini-3.5-flash',
-  'gemini-3.5-flash-lite'
+  'gemini-4-neon',
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-flash-latest'
 ];
 
 const MAX_PROMPT_DIFF_CHARS = 13500;
@@ -175,7 +175,7 @@ async function analyzePatchWithGemini(diffReport, options = {}) {
   for (const model of models) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), options.timeoutMs || 25000);
+    const timer = setTimeout(() => controller.abort(), options.timeoutMs || 35000);
 
     try {
       const res = await fetch(endpoint, {
