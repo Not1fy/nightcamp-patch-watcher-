@@ -1,17 +1,32 @@
 {
   "schemaVersion": 1,
-  "lastCheckedAt": "2026-12-02T17:53:33.985Z",
+  "lastCheckedAt": "2026-12-03T20:09:17.434Z",
   "etags": {
     "versionJson": "W/\"d8ae5d8d982ec4276d9740eeb08ec456\"",
-    "rootHtml": "\"a63a171d47b17dc1d6e9471e9fa7fdb3\"",
+    "rootHtml": "\"06bea7810d5682b473d0104e60bd5f7f\"",
     "sitemapXml": null
   },
-  "latestSnapshotId": "game-20261201-0916",
-  "latestBuild": "game-20261201-0916",
-  "latestVersion": "0.3.151",
-  "latestOnlineServer": "https://d3r3u4zj8ommjo.cloudfront.net",
-  "latestManifestHash": "ee0c635fe9cd469052adb8db4b68b3cd6cf2ab9db922b4f74204d591405da62d",
-  "latestNewsUrls": [],
+  "latestSnapshotId": "game-20261203-1222",
+  "latestBuild": "game-20261203-1222",
+  "latestVersion": "0.3.152",
+  "latestOnlineServer": "https://nightfall.nightcamp.app",
+  "latestManifestHash": "507baa88ff96fd2a932dafc7c7c07b74381deee6141ab8f6378663fc54970cdb",
+  "latestNewsUrls": [
+    "https://nightcamp.app/news/patch-0-3-151",
+    "https://nightcamp.app/news/patch-0-3-150",
+    "https://nightcamp.app/news/patch-0-3-149",
+    "https://nightcamp.app/news/patch-0-3-147-0-3-148",
+    "https://nightcamp.app/news/patch-0-3-146",
+    "https://nightcamp.app/news/patch-0-3-145",
+    "https://nightcamp.app/news/patch-0-3-144",
+    "https://nightcamp.app/news/patch-0-3-143",
+    "https://nightcamp.app/news/patch-0-3-142",
+    "https://nightcamp.app/news/patch-0-3-140-0-3-141",
+    "https://nightcamp.app/news/patch-0-3-139",
+    "https://nightcamp.app/news/patch-0-3-138",
+    "https://nightcamp.app/news/patch-0-3-137",
+    "https://nightcamp.app/news/patch-0-3-135-0-3-136"
+  ],
   "history": [
     {
       "snapshotId": "game-20261128-1729",
@@ -89,6 +104,19 @@
       "scriptCount": 751,
       "cssCount": 82,
       "manifestHash": "ee0c635fe9cd469052adb8db4b68b3cd6cf2ab9db922b4f74204d591405da62d",
+      "newsUrl": null
+    },
+    {
+      "snapshotId": "game-20261203-1222",
+      "build": "game-20261203-1222",
+      "version": "0.3.152",
+      "date": "2026-12-03T05:24:16.711Z",
+      "capturedAt": "2026-12-03T19:58:55.318Z",
+      "force": true,
+      "kind": "official",
+      "scriptCount": 751,
+      "cssCount": 82,
+      "manifestHash": "507baa88ff96fd2a932dafc7c7c07b74381deee6141ab8f6378663fc54970cdb",
       "newsUrl": null
     }
   ]

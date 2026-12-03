@@ -1,5 +1,86 @@
 [
   {
+    "reportFile": "diff_game-20261201-0916_to_game-20261203-1222.html",
+    "mdFile": "diff_game-20261201-0916_to_game-20261203-1222.md",
+    "date": "2026-12-03T05:24:16.711Z",
+    "generatedAt": "2026-12-03T19:58:55.610Z",
+    "patchKind": "official",
+    "force": true,
+    "fromVersion": "0.3.151",
+    "toVersion": "0.3.152",
+    "fromBuild": "game-20261201-0916",
+    "toBuild": "game-20261203-1222",
+    "newsUrl": null,
+    "summary": {
+      "modifiedScripts": 2,
+      "addedScripts": 0,
+      "removedScripts": 0,
+      "totalAddedLines": 485,
+      "totalRemovedLines": 1
+    },
+    "watchlist": [
+      "event"
+    ],
+    "notes": [
+      "เข้าเกมแบบ CH อัตโนมัติ: ระบบพาไปช่องที่คนน้อยกว่า คนในแต่ละช่องใกล้เคียงกันขึ้น ช่วยลดอาการแลคช่วงคนเยอะ",
+      "เลือก CH เองได้ทุกช่องจากหน้าเลือกตัวละคร เข้าได้เสมอถ้าช่องนั้นไม่เต็ม ไม่ต้องรอหลังออกเกมหรือหลังย้ายช่อง"
+    ],
+    "ai": {
+      "model": "gemini-4-hydrogen",
+      "headline": "อัปเดต v0.3.152: รีเซ็ตช่อง CH เริ่มต้นเป็นอัตโนมัติ เปิดเซิร์ฟเวอร์ nightfall และย้ายโดเมน",
+      "impactLevel": "medium",
+      "tldr": "ปรับระบบเข้าเกมเป็น CH อัตโนมัติพร้อมรีเซ็ตค่า CH เดิมในเบราว์เซอร์ เปิดใช้งานเซิร์ฟเวอร์ nightfall.nightcamp.app และอัปเดตไฟล์รูปภาพ 48 รายการ",
+      "categories": [
+        {
+          "type": "qol",
+          "title": "🚪 ระบบเลือกช่อง (CH) อัตโนมัติและการรีเซ็ตค่าเริ่มต้น",
+          "bullets": [
+            "เข้าเกมแบบ CH อัตโนมัติ: ระบบพาไปยังช่องที่มีผู้เล่นน้อยกว่าเพื่อให้จำนวนคนแต่ละช่องใกล้เคียงกัน ช่วยลดอาการแลคช่วงคนเยอะ (ตาม Patch Notes)",
+            "เลือก CH เองได้ทุกช่องจากหน้าเลือกตัวละคร เข้าได้ทันทีหากช่องนั้นยังไม่เต็มโดยไม่ต้องรอหลังออกเกมหรือหลังย้ายช่อง (ตาม Patch Notes)",
+            "เปลี่ยนคีย์เก็บค่าเลือกช่องในเบราว์เซอร์จาก nightcamp.online.chpick: เป็น nightcamp.online.chpick2: มีผลตั้งแต่ 3 ธ.ค. 2026 เวลา 02:00 น. เพื่อไม่ใช้ค่าที่เคยเลือกค้างไว้เดิม ทำให้การเข้าเกมครั้งแรกหลังอัปเดตเป็นแบบ 'อัตโนมัติ' ทั้งหมด และจะจำค่า CH ที่เลือกใหม่หลังจากนั้นตามปกติ"
+          ],
+          "files": [
+            "online/lobby.js"
+          ]
+        },
+        {
+          "type": "server",
+          "title": "🌐 เพิ่มเซิร์ฟเวอร์ใหม่และย้ายโดเมน CloudFront",
+          "bullets": [
+            "เพิ่มเซิร์ฟเวอร์ใหม่: https://nightfall.nightcamp.app",
+            "ถอดเซิร์ฟเวอร์เดิมออกจากรายการ: https://d3r3u4zj8ommjo.cloudfront.net",
+            "ย้ายโดเมน CloudFront 5 รายการ: d2a61hdgyafpnr.cloudfront.net → d16451u9424p9b.cloudfront.net, d2997ztpjqsywh.cloudfront.net → d3r3u4zj8ommjo.cloudfront.net, dyshge8p0zgba.cloudfront.net → d1usbv5dlg0l6l.cloudfront.net, d1feuao0oi57id.cloudfront.net → dnz5iv5aadxe3.cloudfront.net และ d1goulov3rzi6e.cloudfront.net → dpcfz5m85vdm9.cloudfront.net"
+          ],
+          "files": []
+        },
+        {
+          "type": "silent",
+          "title": "🎨 อัปเดตไฟล์ภาพและสไปรต์นอกบันทึกแพตช์ (48 ไฟล์)",
+          "bullets": [
+            "อัปเดตภาพสไปรต์ตัวละคร/ปีก/เอฟเฟกต์ทั้งหมด 48 ไฟล์ โดยไฟล์ที่แสดงในรายการได้แก่ ชุด rig_nfalcon_* (body, cape, cape_fan, head), rig_voidcomet_back_b/c/d_vein.webp และ rig_wfalcon_wings2_vein.webp",
+            "อัปเดตเอฟเฟกต์และองค์ประกอบฉาก: baph/fx_baph_bolt.webp, fx_baph_burst.webp, fx_baph_shard.webp, baphspine_1/2.webp, blackbolt/bb_streak.webp, camp/camp_banner.webp, charsel/ring.webp และ dunfx/dfx_ant_* (dust, fumes, pool, rocks)"
+          ],
+          "files": []
+        }
+      ],
+      "gamerSummary": [
+        "เข้าเกมครั้งแรกหลังอัปเดต ระบบจะรีเซ็ตตัวเลือก CH เดิมที่จำไว้และพาเข้า CH แบบอัตโนมัติเพื่อกระจายคนลดอาการแลค",
+        "สามารถกดเลือก CH เองได้ทุกช่องที่ยังไม่เต็มจากหน้าเลือกตัวละครโดยไม่ต้องรอคูลดาวน์หลังออกเกมหรือย้ายช่อง",
+        "เพิ่มเซิร์ฟเวอร์ nightfall.nightcamp.app และย้ายโดเมน CloudFront หลายจุด รวมถึงอัปเดตสไปรต์และเอฟเฟกต์ภาพรวม 48 ไฟล์",
+        "ฝั่งโค้ดเกมไคลเอนต์มีการแก้ไขเพียงจุดเดียวใน online/lobby.js เพื่อเปลี่ยนชื่อคีย์เก็บค่า CH เป็น chpick2"
+      ],
+      "hiddenChanges": [
+        "เพิ่มเซิร์ฟเวอร์ https://nightfall.nightcamp.app และถอด https://d3r3u4zj8ommjo.cloudfront.net ออกจากรายการเซิร์ฟเวอร์",
+        "ย้ายโดเมน CloudFront จำนวน 5 ชุด (เช่น d2a61hdgyafpnr → d16451u9424p9b, d2997ztpjqsywh → d3r3u4zj8ommjo, dyshge8p0zgba → d1usbv5dlg0l6l, d1feuao0oi57id → dnz5iv5aadxe3, d1goulov3rzi6e → dpcfz5m85vdm9)",
+        "เปลี่ยนคีย์เก็บค่า CH ใน local storage ของ online/lobby.js จาก nightcamp.online.chpick: เป็น nightcamp.online.chpick2: เพื่อล้างค่าช่องที่ผู้เล่นเคยเลือกไว้ก่อนวันที่ 3 ธ.ค. 2026 เวลา 02:00 น.",
+        "อัปเดตไฟล์รูปภาพและสไปรต์ (.webp) จำนวน 48 ไฟล์ เช่น กลุ่ม rig_nfalcon, rig_voidcomet, rig_wfalcon, baph/baphspine, blackbolt, camp_banner, charsel/ring และ dunfx/dfx_ant"
+      ]
+    },
+    "numericTweaks": [],
+    "newImagesCount": 48,
+    "devCommentsCount": 1
+  },
+  {
     "reportFile": "diff_game-20261201-0325_to_game-20261201-0916.html",
     "mdFile": "diff_game-20261201-0325_to_game-20261201-0916.md",
     "date": "2026-12-01T02:18:14.293Z",

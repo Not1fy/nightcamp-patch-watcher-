@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Camp Patch Diff — v0.3.151 → v0.3.152</title>
+<style>
+  :root {
+    --bg: #0b0e17; --surface: #131826; --surface2: #1a2134; --border: #28324a;
+    --text: #e6ecf8; --muted: #8f9bb8; --accent: #7c9cff;
+    --add-bg: rgba(34, 197, 94, 0.14); --add-fg: #6ee7b7;
+    --del-bg: rgba(239, 68, 68, 0.16); --del-fg: #fca5a5;
+    --mod: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.65 system-ui, 'Segoe UI', 'Noto Sans Thai', sans-serif; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }
+  .top-nav { margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .back-link { color: #93c5fd; text-decoration: none; font-weight: 600; font-size: 13.5px; background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; }
+  .back-link:hover { border-color: var(--accent); }
+  header.hero { background: linear-gradient(135deg, #151c31, #1e1635); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 18px; }
+  .hero-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  h1 { margin: 8px 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  h3 { margin: 14px 0 8px; font-size: 14px; color: #cbd5e1; }
+  .meta-line { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+  .badge-official { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+  .badge-silent { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); }
+  .badge-neutral { background: rgba(148,163,184,.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,.3); }
+  .badge-force { background: rgba(244,63,94,.22); color: #fda4af; }
+  .badge-soft { background: rgba(34,197,94,.16); color: #86efac; }
+  .news-btn { display: inline-block; background: var(--accent); color: #091020; text-decoration: none; font-weight: 700; padding: 8px 14px; border-radius: 10px; font-size: 13px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stat-val { font-size: 22px; font-weight: 800; }
+  .stat-lbl { color: var(--muted); font-size: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+  .notes-list, .css-list, .dev-comments { margin: 0; padding-left: 20px; }
+  .notes-list li, .css-list li, .dev-comments li { margin-bottom: 6px; }
+  .dev-comments { list-style: none; padding-left: 0; display: grid; gap: 8px; }
+  .dev-comments li { background: rgba(15,23,42,.55); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #dbeafe; }
+  .ai-card { background: linear-gradient(135deg, rgba(30,27,75,.55), rgba(15,23,42,.85)); border-color: rgba(139,92,246,.45); }
+  .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ai-headline { font-size: 18px; font-weight: 800; color: #f8fafc; margin: 0 0 6px; }
+  .ai-tldr { font-size: 13.5px; color: #c4b5fd; margin: 0 0 14px; }
+  .badge-ai { background: rgba(168,85,247,.25); color: #e9d5ff; border: 1px solid rgba(168,85,247,.5); }
+  .cat-grid { display: grid; gap: 12px; margin-top: 10px; }
+  .cat-card { background: rgba(15,23,42,.75); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; border-left: 4px solid var(--accent); }
+  .cat-card.cat-new { border-left-color: #a855f7; }
+  .cat-card.cat-balance { border-left-color: #f59e0b; }
+  .cat-card.cat-qol { border-left-color: #38bdf8; }
+  .cat-card.cat-bugfix { border-left-color: #22c55e; }
+  .cat-card.cat-silent { border-left-color: #f43f5e; background: rgba(136,19,55,.16); }
+  .cat-card.cat-server { border-left-color: #64748b; }
+  .cat-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cat-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .cat-pill.cat-new { background: rgba(168,85,247,.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,.4); }
+  .cat-pill.cat-balance { background: rgba(245,158,11,.2); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }
+  .cat-pill.cat-qol { background: rgba(56,189,248,.18); color: #bae6fd; border: 1px solid rgba(56,189,248,.38); }
+  .cat-pill.cat-bugfix { background: rgba(34,197,94,.18); color: #bbf7d0; border: 1px solid rgba(34,197,94,.38); }
+  .cat-pill.cat-silent { background: rgba(244,63,94,.22); color: #fecdd3; border: 1px solid rgba(244,63,94,.45); }
+  .cat-pill.cat-server { background: rgba(148,163,184,.18); color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); }
+  .cat-files { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cat-files code { font-size: 11px; background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 5px; color: #94a3b8; }
+  .cat-title { margin: 4px 0 8px; font-size: 15.5px; color: #f8fafc; font-weight: 700; }
+  .cat-bullets { margin: 0; padding-left: 20px; color: #dbe4f4; }
+  .cat-bullets li { margin-bottom: 5px; }
+  .hidden-box { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.38); color: #fef3c7; }
+  .hidden-box ul { margin: 6px 0 0; padding-left: 18px; }
+  .watch-card { border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.06); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .watch-chip { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .toolbar { position: sticky; top: 0; z-index: 20; background: rgba(11,14,23,.92); backdrop-filter: blur(8px); padding: 12px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .toolbar input { flex: 1; min-width: 240px; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 14px; }
+  .btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13px; }
+  .btn.active { border-color: var(--accent); background: rgba(124,156,255,.18); color: #dbe7ff; }
+  .file-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  .file-card > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: var(--surface2); }
+  .file-card > summary::-webkit-details-marker { display: none; }
+  .file-left, .file-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .file-name { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 14px; }
+  .status-dot { display: inline-flex; width: 20px; height: 20px; border-radius: 6px; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+  .dot-mod { background: rgba(251,191,36,.22); color: #fcd34d; }
+  .dot-add { background: rgba(34,197,94,.22); color: #86efac; }
+  .dot-rem { background: rgba(239,68,68,.22); color: #fca5a5; }
+  .tag { background: rgba(168,85,247,.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,.35); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+  .tag-manifest { background: rgba(148,163,184,.16); color: #94a3b8; border-color: rgba(148,163,184,.3); }
+  .meta-chip { background: rgba(148,163,184,.12); color: var(--muted); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; }
+  .stat-add { color: var(--add-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .stat-del { color: var(--del-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .file-desc { padding: 8px 16px 2px; color: #cbd5e1; font-size: 13px; }
+  .hash-bar { padding: 4px 16px 8px; color: var(--muted); font-size: 12px; font-family: ui-monospace, Consolas, monospace; border-bottom: 1px solid var(--border); }
+  .diff-wrap { overflow-x: auto; }
+  table.diff-table { width: 100%; border-collapse: collapse; font: 12.5px/1.5 ui-monospace, Consolas, 'Cascadia Code', monospace; }
+  td.ln { width: 48px; min-width: 48px; text-align: right; padding: 1px 8px; color: #64748b; user-select: none; border-right: 1px solid #1e2638; vertical-align: top; }
+  td.code { padding: 1px 12px; white-space: pre-wrap; word-break: break-word; }
+  .sign { display: inline-block; width: 14px; user-select: none; opacity: 0.85; }
+  tr.hunk-row { background: rgba(124,156,255,.11); color: #a5b4fc; }
+  tr.line-add { background: var(--add-bg); color: var(--add-fg); }
+  tr.line-del { background: var(--del-bg); color: var(--del-fg); }
+  tr.line-ctx { color: #94a3b8; }
+  .empty-note { padding: 14px 16px; color: var(--muted); font-style: italic; }
+  .hidden { display: none !important; }
+  .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .asset-tile { display: flex; flex-direction: column; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-decoration: none; color: var(--text); }
+  .asset-tile:hover { border-color: var(--accent); }
+  .asset-thumb { height: 76px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); border-radius: 8px; overflow: hidden; }
+  .asset-thumb img { max-width: 100%; max-height: 70px; object-fit: contain; image-rendering: pixelated; }
+  .asset-name { font: 11.5px/1.3 ui-monospace, Consolas, monospace; word-break: break-all; color: #dbeafe; }
+  .asset-src { font-size: 11px; color: var(--muted); }
+  table.tweak-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+  table.tweak-table th, table.tweak-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.tweak-table th { color: var(--muted); font-size: 12px; background: var(--surface2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top-nav">
+    <a class="back-link" href="./index.html">← กลับหน้า Timeline รวมอัปเดต</a>
+    <span class="meta-chip">Night Camp Patch Detector v3.0</span>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-top">
+      <div><span class="badge badge-official">OFFICIAL PATCH</span> <span class="badge badge-force">FORCE RELOAD</span></div>
+      
+    </div>
+    <h1>🏕️ Night Camp Patch Diff: v0.3.151 → v0.3.152</h1>
+    <div class="meta-line">
+      <span>Build: <strong>game-20261201-0916</strong> → <strong>game-20261203-1222</strong></span>
+      <span>วันที่อัปเดต: <strong>03 ธ.ค. 2569 12:24:16</strong></span>
+      <span>Server: <code>https://nightfall.nightcamp.app</code></span>
+    </div>
+  </header>
+
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-val" style="color:var(--mod)">2</div><div class="stat-lbl">ไฟล์ JS ที่แก้ไข</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--add-fg)">+0</div><div class="stat-lbl">ไฟล์ JS เพิ่มใหม่</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--del-fg)">-0</div><div class="stat-lbl">ไฟล์ JS ลบออก</div></div>
+    <div class="stat-box"><div class="stat-val"><span class="stat-add">+485</span> / <span class="stat-del">-1</span></div><div class="stat-lbl">บรรทัดโค้ดที่เปลี่ยน</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:#c084fc">483</div><div class="stat-lbl">Datamine Findings</div></div>
+  </div>
+
+  <section class="card ai-card">
+          <div class="ai-head">
+            <h2>🤖 AI เจาะลึกแพตช์ (Deep Code Intelligence)</h2>
+            <span class="badge badge-ai">IMPACT: MEDIUM · gemini-4-hydrogen</span>
+          </div>
+          <p class="ai-headline">อัปเดต v0.3.152: รีเซ็ตช่อง CH เริ่มต้นเป็นอัตโนมัติ เปิดเซิร์ฟเวอร์ nightfall และย้ายโดเมน</p>
+          <p class="ai-tldr">ปรับระบบเข้าเกมเป็น CH อัตโนมัติพร้อมรีเซ็ตค่า CH เดิมในเบราว์เซอร์ เปิดใช้งานเซิร์ฟเวอร์ nightfall.nightcamp.app และอัปเดตไฟล์รูปภาพ 48 รายการ</p>
+          <div class="cat-grid"><article class="cat-card cat-qol" data-cat="qol">
+        <div class="cat-top">
+          <span class="cat-pill cat-qol">🛠️ ปรับปรุงระบบ &amp; QoL</span>
+          <div class="cat-files"><code>online/lobby.js</code></div>
+        </div>
+        <h3 class="cat-title">🚪 ระบบเลือกช่อง (CH) อัตโนมัติและการรีเซ็ตค่าเริ่มต้น</h3>
+        <ul class="cat-bullets"><li>เข้าเกมแบบ CH อัตโนมัติ: ระบบพาไปยังช่องที่มีผู้เล่นน้อยกว่าเพื่อให้จำนวนคนแต่ละช่องใกล้เคียงกัน ช่วยลดอาการแลคช่วงคนเยอะ (ตาม Patch Notes)</li><li>เลือก CH เองได้ทุกช่องจากหน้าเลือกตัวละคร เข้าได้ทันทีหากช่องนั้นยังไม่เต็มโดยไม่ต้องรอหลังออกเกมหรือหลังย้ายช่อง (ตาม Patch Notes)</li><li>เปลี่ยนคีย์เก็บค่าเลือกช่องในเบราว์เซอร์จาก nightcamp.online.chpick: เป็น nightcamp.online.chpick2: มีผลตั้งแต่ 3 ธ.ค. 2026 เวลา 02:00 น. เพื่อไม่ใช้ค่าที่เคยเลือกค้างไว้เดิม ทำให้การเข้าเกมครั้งแรกหลังอัปเดตเป็นแบบ &#39;อัตโนมัติ&#39; ทั้งหมด และจะจำค่า CH ที่เลือกใหม่หลังจากนั้นตามปกติ</li></ul>
+      </article><article class="cat-card cat-server" data-cat="server">
+        <div class="cat-top">
+          <span class="cat-pill cat-server">📡 เซิร์ฟเวอร์ &amp; ความปลอดภัย</span>
+          
+        </div>
+        <h3 class="cat-title">🌐 เพิ่มเซิร์ฟเวอร์ใหม่และย้ายโดเมน CloudFront</h3>
+        <ul class="cat-bullets"><li>เพิ่มเซิร์ฟเวอร์ใหม่: https://nightfall.nightcamp.app</li><li>ถอดเซิร์ฟเวอร์เดิมออกจากรายการ: https://d3r3u4zj8ommjo.cloudfront.net</li><li>ย้ายโดเมน CloudFront 5 รายการ: d2a61hdgyafpnr.cloudfront.net → d16451u9424p9b.cloudfront.net, d2997ztpjqsywh.cloudfront.net → d3r3u4zj8ommjo.cloudfront.net, dyshge8p0zgba.cloudfront.net → d1usbv5dlg0l6l.cloudfront.net, d1feuao0oi57id.cloudfront.net → dnz5iv5aadxe3.cloudfront.net และ d1goulov3rzi6e.cloudfront.net → dpcfz5m85vdm9.cloudfront.net</li></ul>
+      </article><article class="cat-card cat-silent" data-cat="silent">
+        <div class="cat-top">
+          <span class="cat-pill cat-silent">🕵️ แอบแก้ลับในโค้ด</span>
+          
+        </div>
+        <h3 class="cat-title">🎨 อัปเดตไฟล์ภาพและสไปรต์นอกบันทึกแพตช์ (48 ไฟล์)</h3>
+        <ul class="cat-bullets"><li>อัปเดตภาพสไปรต์ตัวละคร/ปีก/เอฟเฟกต์ทั้งหมด 48 ไฟล์ โดยไฟล์ที่แสดงในรายการได้แก่ ชุด rig_nfalcon_* (body, cape, cape_fan, head), rig_voidcomet_back_b/c/d_vein.webp และ rig_wfalcon_wings2_vein.webp</li><li>อัปเดตเอฟเฟกต์และองค์ประกอบฉาก: baph/fx_baph_bolt.webp, fx_baph_burst.webp, fx_baph_shard.webp, baphspine_1/2.webp, blackbolt/bb_streak.webp, camp/camp_banner.webp, charsel/ring.webp และ dunfx/dfx_ant_* (dust, fumes, pool, rocks)</li></ul>
+      </article></div>
+          <div class="hidden-box"><strong>🕵️ แอบแก้ลับในโค้ด (Silent / ไม่พบในประกาศทางการ):</strong><ul><li>เพิ่มเซิร์ฟเวอร์ https://nightfall.nightcamp.app และถอด https://d3r3u4zj8ommjo.cloudfront.net ออกจากรายการเซิร์ฟเวอร์</li><li>ย้ายโดเมน CloudFront จำนวน 5 ชุด (เช่น d2a61hdgyafpnr → d16451u9424p9b, d2997ztpjqsywh → d3r3u4zj8ommjo, dyshge8p0zgba → d1usbv5dlg0l6l, d1feuao0oi57id → dnz5iv5aadxe3, d1goulov3rzi6e → dpcfz5m85vdm9)</li><li>เปลี่ยนคีย์เก็บค่า CH ใน local storage ของ online/lobby.js จาก nightcamp.online.chpick: เป็น nightcamp.online.chpick2: เพื่อล้างค่าช่องที่ผู้เล่นเคยเลือกไว้ก่อนวันที่ 3 ธ.ค. 2026 เวลา 02:00 น.</li><li>อัปเดตไฟล์รูปภาพและสไปรต์ (.webp) จำนวน 48 ไฟล์ เช่น กลุ่ม rig_nfalcon, rig_voidcomet, rig_wfalcon, baph/baphspine, blackbolt, camp_banner, charsel/ring และ dunfx/dfx_ant</li></ul></div>
+        </section>
+  <section class="card watch-card">
+          <h2>⭐ Watchlist Match (คำสำคัญที่ตั้งจับตาไว้)</h2>
+          <div class="chip-row"><span class="watch-chip">⭐ event (the build&#39;s pictures by content (ea513a56))</span></div>
+        </section>
+  <section class="card">
+          <h2>📡 Server & In-Game Announcement Monitor</h2>
+          <ul class="notes-list">
+            <li><strong>Server ADDED:</strong> <code>https://nightfall.nightcamp.app</code></li><li><strong>Server REMOVED:</strong> <code>https://d3r3u4zj8ommjo.cloudfront.net</code></li>
+            <li><strong>World Migration (removed):</strong> <code>d2a61hdgyafpnr.cloudfront.net</code> → <code>d16451u9424p9b.cloudfront.net</code></li><li><strong>World Migration (removed):</strong> <code>d2997ztpjqsywh.cloudfront.net</code> → <code>d3r3u4zj8ommjo.cloudfront.net</code></li><li><strong>World Migration (removed):</strong> <code>dyshge8p0zgba.cloudfront.net</code> → <code>d1usbv5dlg0l6l.cloudfront.net</code></li><li><strong>World Migration (removed):</strong> <code>d1feuao0oi57id.cloudfront.net</code> → <code>dnz5iv5aadxe3.cloudfront.net</code></li><li><strong>World Migration (removed):</strong> <code>d1goulov3rzi6e.cloudfront.net</code> → <code>dpcfz5m85vdm9.cloudfront.net</code></li>
+            <li><strong>Banner/Event Module:</strong> <code>online/lobby.js</code> (<span class="stat-add">+3</span> / <span class="stat-del">-1</span>)</li>
+          </ul>
+        </section>
+  <section class="card">
+          <h2>🕵️ Datamine & Spoiler Radar (483 รายการ)</h2>
+          
+          <h3>💬 บันทึก/Comment ของผู้พัฒนาที่แกะได้จากโค้ด (1)</h3>
+                 <ul class="dev-comments"><li><span class="meta-chip">online/lobby.js</span> <span class="meta-chip">add</span> (chpick2 since 3 Dec 2026, the owner&#39;s opening of 02:00: the picks browsers kept before it are not used, so every first entry is อัตโนมัติ; a channel picked after it is kept as before)</li></ul>
+          <h3>🖼️ รูปภาพ / สไปรต์ใหม่และอัปเดต (48)</h3>
+                 <div class="asset-grid"><a class="asset-tile" href="https://play.nightcamp.app/cas/810e2fba73db.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/810e2fba73db.webp" alt="assets/rig_nfalcon_body.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/rig_nfalcon_body.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/08d8122d4245.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/08d8122d4245.webp" alt="assets/rig_nfalcon_cape.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/rig_nfalcon_cape.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/3c598ed01f10.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/3c598ed01f10.webp" alt="assets/rig_nfalcon_cape_fan.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/rig_nfalcon_cape_fan.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/0adc97bdb8bf.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/0adc97bdb8bf.webp" alt="assets/rig_nfalcon_head.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/rig_nfalcon_head.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/c741d8d2b675.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/c741d8d2b675.webp" alt="assets/rig_voidcomet_back_b_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/rig_voidcomet_back_b_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/a8b11d9bdeda.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/a8b11d9bdeda.webp" alt="assets/rig_voidcomet_back_c_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/rig_voidcomet_back_c_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/e537d3f03b4f.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/e537d3f03b4f.webp" alt="assets/rig_voidcomet_back_d_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/rig_voidcomet_back_d_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/46fc70acec9f.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/46fc70acec9f.webp" alt="assets/rig_wfalcon_wings2_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/rig_wfalcon_wings2_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/df7672a9d512.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/df7672a9d512.webp" alt="assets/baph/fx_baph_bolt.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/baph/fx_baph_bolt.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/36ac520315d8.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/36ac520315d8.webp" alt="assets/baph/fx_baph_burst.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/baph/fx_baph_burst.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/c9231fc2923e.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/c9231fc2923e.webp" alt="assets/baph/fx_baph_shard.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/baph/fx_baph_shard.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/f4bd8fa2788d.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/f4bd8fa2788d.webp" alt="assets/baphspine/baphspine_1.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/baphspine/baphspine_1.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/75d4c165d9ba.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/75d4c165d9ba.webp" alt="assets/baphspine/baphspine_2.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/baphspine/baphspine_2.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/d786d87aa680.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/d786d87aa680.webp" alt="assets/blackbolt/bb_streak.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/blackbolt/bb_streak.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/d856b304367a.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/d856b304367a.webp" alt="assets/camp/camp_banner.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/camp/camp_banner.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/5c84b4600fea.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/5c84b4600fea.webp" alt="assets/charsel/ring.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/charsel/ring.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/a3ddbe2cff84.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/a3ddbe2cff84.webp" alt="assets/dunfx/dfx_ant_dust.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_ant_dust.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/8ee535f958e1.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/8ee535f958e1.webp" alt="assets/dunfx/dfx_ant_fumes.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_ant_fumes.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/328d23768778.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/328d23768778.webp" alt="assets/dunfx/dfx_ant_pool.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_ant_pool.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/0a789befbbc3.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/0a789befbbc3.webp" alt="assets/dunfx/dfx_ant_rocks.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_ant_rocks.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/e77950e53cd7.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/e77950e53cd7.webp" alt="assets/dunfx/dfx_ant_wave.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_ant_wave.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/421d1658addb.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/421d1658addb.webp" alt="assets/dunfx/dfx_bat_dust.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_bat_dust.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/037a6a87bef9.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/037a6a87bef9.webp" alt="assets/dunfx/dfx_bat_spark.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_bat_spark.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/6926546fff83.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/6926546fff83.webp" alt="assets/dunfx/dfx_bat_wing.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_bat_wing.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/5e0432cd036c.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/5e0432cd036c.webp" alt="assets/dunfx/dfx_crypt_dust.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_crypt_dust.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/5ec351a37bbe.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/5ec351a37bbe.webp" alt="assets/dunfx/dfx_crypt_fill.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_crypt_fill.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/8114a3b4e38b.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/8114a3b4e38b.webp" alt="assets/dunfx/dfx_crypt_hands.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_crypt_hands.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/91f2cfc5fbf4.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/91f2cfc5fbf4.webp" alt="assets/dunfx/dfx_crypt_mist.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_crypt_mist.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/4a99cf529e3a.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/4a99cf529e3a.webp" alt="assets/dunfx/dfx_crypt_orb.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_crypt_orb.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/df3bf1233fec.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/df3bf1233fec.webp" alt="assets/dunfx/dfx_lava_fill.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_lava_fill.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/4cee0a58f7fa.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/4cee0a58f7fa.webp" alt="assets/dunfx/dfx_lava_flame.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_lava_flame.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/46b32b14c040.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/46b32b14c040.webp" alt="assets/dunfx/dfx_lava_lane.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_lava_lane.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/25eed999d4cb.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/25eed999d4cb.webp" alt="assets/dunfx/dfx_lava_meteor.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_lava_meteor.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/415c14a43a6d.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/415c14a43a6d.webp" alt="assets/dunfx/dfx_lava_smoke.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_lava_smoke.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/74ade8c99db8.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/74ade8c99db8.webp" alt="assets/dunfx/dfx_lava_splash.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/dunfx/dfx_lava_splash.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/3f718ac01e5b.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/3f718ac01e5b.webp" alt="assets/falcon/w_nfalcon.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/falcon/w_nfalcon.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/2bcb1908fd84.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/2bcb1908fd84.webp" alt="assets/fashion/hat_efalcon_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/fashion/hat_efalcon_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/1605f4cda2cd.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/1605f4cda2cd.webp" alt="assets/fashion/hat_nfalcon.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/fashion/hat_nfalcon.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/94f551c8864f.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/94f551c8864f.webp" alt="assets/fashion/hat_reapergun_open_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/fashion/hat_reapergun_open_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/85b3dba0e897.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/85b3dba0e897.webp" alt="assets/fashion/hat_reapergun_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/fashion/hat_reapergun_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/fc54335f27fa.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/fc54335f27fa.webp" alt="assets/fashion/hat_rootbound_awake_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/fashion/hat_rootbound_awake_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/f8473a654299.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/f8473a654299.webp" alt="assets/fashion/hat_rootbound_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/fashion/hat_rootbound_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/a51807c66071.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/a51807c66071.webp" alt="assets/fashion/hat_voidcomet_w1_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/fashion/hat_voidcomet_w1_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/bab5984ee068.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/bab5984ee068.webp" alt="assets/fashion/hat_voidcomet_w2_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/fashion/hat_voidcomet_w2_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/0b9abeac1859.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/0b9abeac1859.webp" alt="assets/fashion/hat_voidcomet_w3_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/fashion/hat_voidcomet_w3_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/873b29b1658e.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/873b29b1658e.webp" alt="assets/fashion/hat_wfalcon_vein.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/fashion/hat_wfalcon_vein.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/b7e1492552da.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/b7e1492552da.webp" alt="assets/flesh/fl_lair.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/flesh/fl_lair.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a><a class="asset-tile" href="https://play.nightcamp.app/cas/4b1ac53abb92.webp" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="https://play.nightcamp.app/cas/4b1ac53abb92.webp" alt="assets/flesh/fl_wall1.webp" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">assets/flesh/fl_wall1.webp</div>
+                       <div class="asset-src">NC.CAS <span class="meta-chip">UPDATED</span></div>
+                     </a></div>
+          
+        </section>
+  <section class="card">
+          <h2>📋 Patch Notes ทางการ (2)</h2>
+          <ul class="notes-list"><li>เข้าเกมแบบ CH อัตโนมัติ: ระบบพาไปช่องที่คนน้อยกว่า คนในแต่ละช่องใกล้เคียงกันขึ้น ช่วยลดอาการแลคช่วงคนเยอะ</li><li>เลือก CH เองได้ทุกช่องจากหน้าเลือกตัวละคร เข้าได้เสมอถ้าช่องนั้นไม่เต็ม ไม่ต้องรอหลังออกเกมหรือหลังย้ายช่อง</li></ul>
+        </section>
+  
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="ค้นหาชื่อไฟล์, ระบบ (เช่น skill, boss, drop, pet, market)..." autocomplete="off">
+    <button class="btn active" data-filter="all">ทั้งหมด (2)</button>
+    <button class="btn" data-filter="modified">แก้ไขโค้ด</button>
+    <button class="btn" data-filter="added">เพิ่มใหม่ (0)</button>
+    <button class="btn" data-filter="removed">ลบออก (0)</button>
+    <button class="btn" data-filter="manifest">Asset Manifest</button>
+    <button class="btn" id="btnExpand">ขยายทั้งหมด</button>
+    <button class="btn" id="btnCollapse">พับทั้งหมด</button>
+  </div>
+
+  <main id="files">
+    
+    <details class="file-card" data-kind="manifest" data-search="the build&#39;s pictures by content (ea513a56) the build&#39;s pictures by content (tools/online/cas_build.py) asset manifest" >
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">the build&#39;s pictures by content (ea513a56)</span>
+            <span class="tag tag-manifest">Asset Manifest</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">NC.CAS</span>
+            <span class="stat-add">+482</span>
+            <span class="stat-del">-0</span>
+          </span>
+        </summary>
+        
+        <div class="hash-bar">/cas/f0e74f7aacfe.js → /cas/ea513a56b1ae.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -1,0 +1,482 @@</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">1</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/rig_nfalcon_body.webp (f90e2534ad77 -&gt; 810e2fba73db)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">2</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/rig_nfalcon_cape.webp (0fc7a4389984 -&gt; 08d8122d4245)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">3</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/rig_nfalcon_cape_fan.webp (51f4227af50c -&gt; 3c598ed01f10)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">4</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/rig_nfalcon_head.webp (cf9403ae54a7 -&gt; 0adc97bdb8bf)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">5</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/rig_voidcomet_back_b_vein.webp (384afc46b110 -&gt; c741d8d2b675)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">6</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/rig_voidcomet_back_c_vein.webp (b1668d9d8cee -&gt; a8b11d9bdeda)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">7</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/rig_voidcomet_back_d_vein.webp (0acc2094da96 -&gt; e537d3f03b4f)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">8</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/rig_wfalcon_wings2_vein.webp (6d0684e420de -&gt; 46fc70acec9f)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">9</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/baph/fx_baph_bolt.webp (ae1bec67922f -&gt; df7672a9d512)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">10</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/baph/fx_baph_burst.webp (3b5421f7183a -&gt; 36ac520315d8)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">11</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/baph/fx_baph_shard.webp (8b50db3b33ed -&gt; c9231fc2923e)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">12</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/baphspine/baphspine_1.webp (cb3c1b6b2c2b -&gt; f4bd8fa2788d)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">13</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/baphspine/baphspine_2.webp (565d8631fb74 -&gt; 75d4c165d9ba)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">14</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/blackbolt/bb_streak.webp (d79277708064 -&gt; d786d87aa680)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">15</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/camp/camp_banner.webp (935bd5f148e5 -&gt; d856b304367a)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">16</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/charsel/ring.webp (6304ddbf8f92 -&gt; 5c84b4600fea)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">17</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_ant_dust.webp (dd79f88a80e6 -&gt; a3ddbe2cff84)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">18</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_ant_fumes.webp (cd1efd98e052 -&gt; 8ee535f958e1)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">19</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_ant_pool.webp (1f37ea93f87e -&gt; 328d23768778)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">20</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_ant_rocks.webp (5ef0f3b43e3d -&gt; 0a789befbbc3)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">21</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_ant_wave.webp (48362bad9a75 -&gt; e77950e53cd7)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">22</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_bat_dust.webp (36589a354f9f -&gt; 421d1658addb)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">23</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_bat_spark.webp (ca13afa55d9a -&gt; 037a6a87bef9)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">24</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_bat_wing.webp (206f3d3d5ef2 -&gt; 6926546fff83)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">25</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_crypt_dust.webp (f49c4d4ab514 -&gt; 5e0432cd036c)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">26</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_crypt_fill.webp (e10e614a69ce -&gt; 5ec351a37bbe)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">27</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_crypt_hands.webp (2782ad0ee1db -&gt; 8114a3b4e38b)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">28</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_crypt_mist.webp (e6ca2d3b1d72 -&gt; 91f2cfc5fbf4)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">29</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_crypt_orb.webp (1b2c9e781e7a -&gt; 4a99cf529e3a)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">30</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_lava_fill.webp (74ec18c0520c -&gt; df3bf1233fec)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">31</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_lava_flame.webp (b3a10c8c655c -&gt; 4cee0a58f7fa)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">32</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_lava_lane.webp (409b42babc8e -&gt; 46b32b14c040)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">33</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_lava_meteor.webp (faf0d74395f4 -&gt; 25eed999d4cb)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">34</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_lava_smoke.webp (41d586d35708 -&gt; 415c14a43a6d)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">35</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/dunfx/dfx_lava_splash.webp (78672de8ac9c -&gt; 74ade8c99db8)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">36</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/falcon/w_nfalcon.webp (20745f4f0d8a -&gt; 3f718ac01e5b)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">37</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/fashion/hat_efalcon_vein.webp (81fa24957de7 -&gt; 2bcb1908fd84)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">38</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/fashion/hat_nfalcon.webp (053131c53652 -&gt; 1605f4cda2cd)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">39</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/fashion/hat_reapergun_open_vein.webp (99b6660119d0 -&gt; 94f551c8864f)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">40</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/fashion/hat_reapergun_vein.webp (626a26363e41 -&gt; 85b3dba0e897)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">41</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/fashion/hat_rootbound_awake_vein.webp (0c90ff7b8d25 -&gt; fc54335f27fa)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">42</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/fashion/hat_rootbound_vein.webp (b139d668a8ba -&gt; f8473a654299)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">43</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/fashion/hat_voidcomet_w1_vein.webp (6430e7909431 -&gt; a51807c66071)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">44</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/fashion/hat_voidcomet_w2_vein.webp (c18e14e143da -&gt; bab5984ee068)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">45</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/fashion/hat_voidcomet_w3_vein.webp (725dad68824d -&gt; 0b9abeac1859)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">46</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/fashion/hat_wfalcon_vein.webp (52398cb56f1b -&gt; 873b29b1658e)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">47</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/flesh/fl_lair.webp (42c1b556c835 -&gt; b7e1492552da)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">48</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/flesh/fl_wall1.webp (37b8983640e0 -&gt; 4b1ac53abb92)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">49</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/flesh/fl_wall3.webp (e5d1af70fa2b -&gt; cffafd6495b7)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">50</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gen/dc/assets/ss2event/bm_beam_a.webp (0fb13d2384e6 -&gt; 6db5da771658)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">51</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gen/dc/assets/ss2event/bm_beam_b.webp (9943c7bcf718 -&gt; c37395d93fc4)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">52</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gen/dc/assets/ss2event/bm_fog_a.webp (9eda49e3428d -&gt; 2de4220a6cac)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">53</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gen/dc/assets/ss2event/bm_fog_b.webp (5bc9e992172c -&gt; 4741ee737232)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">54</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gen/dc/assets/ss2event/bm_pool.webp (89c7bb1f776e -&gt; 3654cb897348)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">55</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gen/dc/assets/ss2event/ev_mist_a.webp (be86be1d9ea4 -&gt; de1bf7fe9da9)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">56</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gen/dc/assets/ss2event/ev_mist_b.webp (8f5fa5b5b6ac -&gt; 82fc089f3f90)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">57</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gen/dc/assets/ss2event/ev_mist_c.webp (af1fcf2c9fd6 -&gt; 56cfa845cb66)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">58</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gen/dc/assets/ss2event/ev_mist_d.webp (77a025022b94 -&gt; 250df6ab256c)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">59</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gen/dc/assets/ss2event/ev_shield.webp (bdbe09a2ca16 -&gt; be5f412da037)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">60</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/greatswords/gs_berserk_vein.webp (5d4a3b141c6e -&gt; 95b5ab97e01f)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">61</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/greatswords/gs_clearwater.webp (814679d1ee9b -&gt; 296c8852c117)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">62</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gwar/gw_fl_blue_a.webp (80dd71092212 -&gt; e698ad687d04)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">63</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gwar/gw_fl_blue_b.webp (8de844ea7657 -&gt; abed698b1654)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">64</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gwar/gw_fl_gold_b.webp (d25512fbe57d -&gt; af7982115337)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">65</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/gwar/gw_rootcoil.webp (cfea5d7c65fd -&gt; 9fdecd23a7a3)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">66</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/herospine/herospine.webp (6460801ff866 -&gt; 05a4238db2a8)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">67</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/jobteaser/crowdoc.webp (78ebca1a594a -&gt; 04920f8cede4)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">68</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/jobteaser/samurai.webp (bd7ea27bd5bb -&gt; 74c4ce6fc2dd)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">69</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/base.webp (5cb1d5cf3f5f -&gt; 2a6b70a08ba8)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">70</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/eyes_agent.webp (1b9fc1e51160 -&gt; a98b1c949e74)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">71</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/eyes_agent2.webp (2c078f4d3405 -&gt; a830006737e7)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">72</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/eyes_bright.webp (0a63580fbe3a -&gt; 02843b0457db)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">73</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/eyes_calm.webp (e7f4e540098b -&gt; 447b684ea1f7)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">74</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/eyes_cat.webp (471c0a7916b7 -&gt; 8c02cf86ba39)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">75</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/eyes_deadpan.webp (9aa5d95a8dc0 -&gt; b5c70ecd1d91)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">76</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/eyes_fierce.webp (9ed8ac62b690 -&gt; ff2cf10e65de)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">77</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/eyes_gentle.webp (cce0c3f5d0fb -&gt; e86c5cb615af)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">78</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/eyes_gloss.webp (5feca535f8fc -&gt; fc7a29868680)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">79</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/eyes_gloss2.webp (2b094ff840b0 -&gt; 7e85ae0f6f26)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">80</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] assets/look/eyes_haughty.webp (462dee422f51 -&gt; 8964bb76eaf9)</td></tr><tr class="line-ctx"><td class="ln"></td><td class="ln"></td><td class="code"><span class="sign"> </span>... และอีก 402 asset (รวมเพิ่ม +0, อัปเดต ~482, ลบ -0)</td></tr></tbody></table></div>
+      </details>
+<details class="file-card" data-kind="modified" data-search="online/lobby.js online/lobby.js the online game&#39;s front door (?online): a full-screen character select over the paused world ?online: the front door: the character select (account, hero slots around the fire, delete, the creator sends to the server) auto/qol" open>
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">online/lobby.js</span>
+            <span class="tag">Auto/QoL</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">moduleName</span>
+            <span class="stat-add">+3</span>
+            <span class="stat-del">-1</span>
+          </span>
+        </summary>
+        <div class="file-desc">the online game&#39;s front door (?online): a full-screen CHARACTER SELECT over the paused world</div>
+        <div class="hash-bar">/cas/99e51300f9d7.js → /cas/918810fdd1a4.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -1767,7 +1767,9 @@</td></tr><tr class="line-ctx"><td class="ln">1767</td><td class="ln">1767</td><td class="code"><span class="sign"> </span>  // as the entry&#39;s pick, which the server takes when it has a seat and is no channel move, or else goes on as อัตโนมัติ and</td></tr><tr class="line-ctx"><td class="ln">1768</td><td class="ln">1768</td><td class="code"><span class="sign"> </span>  // says why (server/server/entry_channel.go; the line: online/conn.js pickLine). The last pick is kept for each server in</td></tr><tr class="line-ctx"><td class="ln">1769</td><td class="ln">1769</td><td class="code"><span class="sign"> </span>  // this browser. The count is nc_status&#39;s (O.serverStatus.channels); a server with one channel shows no picker.</td></tr><tr class="line-del"><td class="ln">1770</td><td class="ln"></td><td class="code"><span class="sign">-</span>  const KEY_CH = &#39;nightcamp.online.chpick:&#39;;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">1770</td><td class="code"><span class="sign">+</span>  // (chpick2 since 3 Dec 2026, the owner&#39;s opening of 02:00: the picks browsers kept before it are not used, so every first</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">1771</td><td class="code"><span class="sign">+</span>  // entry is อัตโนมัติ; a channel picked after it is kept as before)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">1772</td><td class="code"><span class="sign">+</span>  const KEY_CH = &#39;nightcamp.online.chpick2:&#39;;</td></tr><tr class="line-ctx"><td class="ln">1771</td><td class="ln">1773</td><td class="code"><span class="sign"> </span>  const chCount = () =&gt; { const c = O.serverStatus &amp;&amp; O.serverStatus.channels, n = c ? c.count | 0 : 0; return n &gt; 1 &amp;&amp; n &lt;= 999 ? n : 0; };</td></tr><tr class="line-ctx"><td class="ln">1772</td><td class="ln">1774</td><td class="code"><span class="sign"> </span>  function chPicked() { const v = String(O.store.get(KEY_CH + O.origin, &#39;&#39;) || &#39;&#39;); return /^\d{1,3}$/.test(v) &amp;&amp; +v &gt;= 1 &amp;&amp; +v &lt;= chCount() ? v : &#39;&#39;; }</td></tr><tr class="line-ctx"><td class="ln">1773</td><td class="ln">1775</td><td class="code"><span class="sign"> </span>  function chKeep(v) { if (/^\d{1,3}$/.test(String(v))) O.store.set(KEY_CH + O.origin, String(v)); else O.store.del(KEY_CH + O.origin); }</td></tr></tbody></table></div>
+      </details>
+    
+    
+  </main>
+</div>
+<script>
+(() => {
+  const input = document.getElementById('q');
+  const cards = Array.from(document.querySelectorAll('.file-card'));
+  const filterBtns = Array.from(document.querySelectorAll('.btn[data-filter]'));
+  let activeKind = 'all';
+
+  function applyFilter() {
+    const q = (input.value || '').trim().toLowerCase();
+    for (const card of cards) {
+      const kindOk = activeKind === 'all' || card.dataset.kind === activeKind;
+      const textOk = !q || (card.dataset.search || '').includes(q) || card.textContent.toLowerCase().includes(q);
+      card.classList.toggle('hidden', !(kindOk && textOk));
+    }
+  }
+
+  input.addEventListener('input', applyFilter);
+  for (const btn of filterBtns) {
+    btn.addEventListener('click', () => {
+      activeKind = btn.dataset.filter;
+      filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      applyFilter();
+    });
+  }
+  document.getElementById('btnExpand').addEventListener('click', () => cards.forEach((c) => (c.open = true)));
+  document.getElementById('btnCollapse').addEventListener('click', () => cards.forEach((c) => (c.open = false)));
+})();
+</script>
+</body>
+</html>
