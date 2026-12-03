@@ -552,20 +552,44 @@ function resolveGitCommand() {
 }
 
 function tryAutoPushReports(repoDir, label) {
+  const pushToken = (process.env.GITHUB_PUSH_TOKEN || '').trim();
+  const sanitizeErr = (msg) => {
+    let text = String(msg || '');
+    if (pushToken) text = text.split(pushToken).join('[REDACTED]');
+    return text.replace(/basic\s+[A-Za-z0-9+/=]+/gi, 'basic [REDACTED]');
+  };
+
   try {
     const gitBin = resolveGitCommand();
-    const opts = { cwd: repoDir, stdio: 'pipe', timeout: 25000 };
-    execFileSync(gitBin, ['add', '--', 'patch-data/state.json', 'patch-data/snapshots', 'patch-data/reports'], opts);
-    const staged = execFileSync(gitBin, ['diff', '--cached', '--name-only'], { ...opts, encoding: 'utf8' }).trim();
+    const safeDirArg = ['-c', `safe.directory=${repoDir.replace(/\\/g, '/')}`];
+    const opts = { cwd: repoDir, stdio: 'pipe', timeout: 60000 };
+
+    execFileSync(gitBin, [...safeDirArg, 'add', '--', 'patch-data/state.json', 'patch-data/snapshots', 'patch-data/reports'], opts);
+    const staged = execFileSync(gitBin, [...safeDirArg, 'diff', '--cached', '--name-only'], { ...opts, encoding: 'utf8' }).trim();
     if (!staged) return false;
-    execFileSync(gitBin, ['commit', '-m', `chore(patch): detect Night Camp ${label} [skip ci]`], opts);
-    execFileSync(gitBin, ['push'], {
+
+    const gitName = (process.env.GIT_AUTHOR_NAME || 'Not1fy').trim();
+    const gitEmail = (process.env.GIT_AUTHOR_EMAIL || 'Not1fy@users.noreply.github.com').trim();
+    execFileSync(
+      gitBin,
+      [...safeDirArg, '-c', `user.name=${gitName}`, '-c', `user.email=${gitEmail}`, 'commit', '-m', `chore(patch): detect Night Camp ${label} [skip ci]`],
+      opts
+    );
+
+    const pushArgs = [...safeDirArg];
+    if (pushToken) {
+      const basicAuth = Buffer.from(`x-access-token:${pushToken}`, 'utf8').toString('base64');
+      pushArgs.push('-c', `http.https://github.com/.extraheader=AUTHORIZATION: basic ${basicAuth}`);
+    }
+    pushArgs.push('push', 'origin', 'main');
+
+    execFileSync(gitBin, pushArgs, {
       ...opts,
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
     });
     return true;
   } catch (err) {
-    console.error(`  ${C.yellow}⚠ Auto-push ไปยัง GitHub ไม่สำเร็จ: ${err.message}${C.reset}`);
+    console.error(`  ${C.yellow}⚠ Auto-push ไปยัง GitHub ไม่สำเร็จ: ${sanitizeErr(err.message)}${C.reset}`);
     return false;
   }
 }
