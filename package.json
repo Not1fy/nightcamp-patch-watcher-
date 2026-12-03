@@ -13,6 +13,7 @@
     "check:ci": "node index.js check --ci",
     "watch": "node index.js watch",
     "diff": "node index.js diff",
+    "rebuild": "node index.js rebuild",
     "news": "node index.js news",
     "history": "node index.js history",
     "test-webhook": "node index.js test-webhook"

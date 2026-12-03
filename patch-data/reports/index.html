@@ -3,40 +3,453 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Night Camp Patch Diff Archive</title>
+<title>Night Camp Patch Timeline & Deep Diff Archive</title>
 <style>
-  body{margin:0;background:#0b0e17;color:#e6ecf8;font:15px/1.6 system-ui,'Segoe UI','Noto Sans Thai',sans-serif}
-  .wrap{max-width:920px;margin:0 auto;padding:32px 20px}
-  .hero{background:linear-gradient(135deg,#151c31,#1e1635);border:1px solid #28324a;border-radius:16px;padding:24px 26px;margin-bottom:20px}
-  h1{margin:0 0 8px;font-size:25px}
-  .sub{color:#94a3b8;font-size:13.5px;margin-bottom:14px}
-  .quick-links{display:flex;flex-wrap:wrap;gap:10px}
-  .pill{display:inline-block;background:#1e293b;border:1px solid #334155;color:#dbeafe;text-decoration:none;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600}
-  .pill:hover{border-color:#7c9cff}
-  ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
-  .row{background:#131826;border:1px solid #28324a;border-radius:12px;padding:15px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
-  .row:hover{border-color:#475569}
-  .main-link{color:#93c5fd;text-decoration:none;font-weight:700;font-family:ui-monospace,Consolas,monospace}
-  .main-link:hover{text-decoration:underline}
-  .meta{color:#8f9bb8;font-size:13px}
-  .meta a{color:#cbd5e1}
-  .empty{background:#131826;border:1px dashed #28324a;border-radius:12px;padding:28px;color:#8f9bb8;text-align:center}
+  :root {
+    --bg: #0b0e17; --surface: #131826; --surface2: #1a2134; --border: #28324a;
+    --text: #e6ecf8; --muted: #8f9bb8; --accent: #7c9cff;
+    --add-fg: #6ee7b7; --del-fg: #fca5a5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14.5px/1.65 system-ui, 'Segoe UI', 'Noto Sans Thai', sans-serif; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 28px 18px 64px; }
+  .hero { background: linear-gradient(135deg, #151c31, #22163b); border: 1px solid var(--border); border-radius: 18px; padding: 24px 26px; margin-bottom: 18px; }
+  h1 { margin: 0 0 6px; font-size: 25px; letter-spacing: -0.02em; }
+  .sub { color: #94a3b8; font-size: 13.5px; margin-bottom: 14px; }
+  .quick-links { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pill { display: inline-block; background: #1e293b; border: 1px solid #334155; color: #dbeafe; text-decoration: none; padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+  .pill:hover { border-color: var(--accent); }
+  .filter-bar { position: sticky; top: 0; z-index: 20; background: rgba(11,14,23,.93); backdrop-filter: blur(8px); padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .filter-bar input { width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 11px; font-size: 14px; }
+  .filter-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fbtn { background: var(--surface2); border: 1px solid var(--border); color: #cbd5e1; padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 12.5px; font-weight: 600; }
+  .fbtn.active { border-color: var(--accent); background: rgba(124,156,255,.2); color: #fff; }
+  .day-group { margin-bottom: 26px; }
+  .day-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed #334155; }
+  .day-date-pill { display: inline-block; padding: 4px 14px; border-radius: 999px; border: 1px dashed rgba(251,191,36,.55); background: rgba(251,191,36,.1); color: #fde68a; font-weight: 700; font-size: 13.5px; }
+  .day-count { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .day-toggle { cursor: pointer; color: #cbd5e1; font-weight: 600; font-size: 14px; margin-bottom: 12px; user-select: none; }
+  .day-cards { display: grid; gap: 16px; }
+  .update-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+  .update-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .update-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .time-pill { padding: 3px 10px; border-radius: 999px; border: 1px dashed #475569; background: rgba(255,255,255,.04); color: #e2e8f0; font-size: 12px; font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .ver-pill { padding: 3px 10px; border-radius: 999px; background: rgba(59,130,246,.16); border: 1px solid rgba(59,130,246,.38); color: #bfdbfe; font-size: 12px; font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .pill-badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .pill-official { background: rgba(239,68,68,.18); color: #fca5a5; border: 1px solid rgba(239,68,68,.38); }
+  .pill-silent { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.38); }
+  .pill-latest { background: #1d4ed8; color: #fff; }
+  .pill-force { background: rgba(244,63,94,.22); color: #fda4af; }
+  .pill-watch { background: rgba(168,85,247,.22); color: #e9d5ff; border: 1px solid rgba(168,85,247,.42); }
+  .build-code { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); }
+  .update-headline { margin: 0 0 6px; font-size: 18px; color: #f8fafc; font-weight: 800; }
+  .update-tldr { margin: 0 0 12px; font-size: 13.5px; color: #c4b5fd; }
+  .cat-grid { display: grid; gap: 10px; margin-top: 8px; }
+  .cat-card { background: rgba(15,23,42,.72); border: 1px solid var(--border); border-radius: 12px; padding: 12px 15px; border-left: 4px solid var(--accent); }
+  .cat-card.cat-new { border-left-color: #a855f7; }
+  .cat-card.cat-balance { border-left-color: #f59e0b; }
+  .cat-card.cat-qol { border-left-color: #38bdf8; }
+  .cat-card.cat-bugfix { border-left-color: #22c55e; }
+  .cat-card.cat-silent { border-left-color: #f43f5e; background: rgba(136,19,55,.15); }
+  .cat-card.cat-server { border-left-color: #64748b; }
+  .cat-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .cat-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .cat-pill.cat-new { background: rgba(168,85,247,.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,.4); }
+  .cat-pill.cat-balance { background: rgba(245,158,11,.2); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }
+  .cat-pill.cat-qol { background: rgba(56,189,248,.18); color: #bae6fd; border: 1px solid rgba(56,189,248,.38); }
+  .cat-pill.cat-bugfix { background: rgba(34,197,94,.18); color: #bbf7d0; border: 1px solid rgba(34,197,94,.38); }
+  .cat-pill.cat-silent { background: rgba(244,63,94,.22); color: #fecdd3; border: 1px solid rgba(244,63,94,.45); }
+  .cat-pill.cat-server { background: rgba(148,163,184,.18); color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); }
+  .cat-files { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cat-files code { font-size: 11px; background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 5px; color: #94a3b8; }
+  .cat-title { margin: 3px 0 6px; font-size: 15px; color: #f8fafc; font-weight: 700; }
+  .cat-bullets { margin: 0; padding-left: 19px; color: #dbe4f4; font-size: 13.8px; }
+  .cat-bullets li { margin-bottom: 4px; }
+  .hidden-mini { margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.35); color: #fef3c7; font-size: 13px; }
+  .hidden-mini ul { margin: 4px 0 0; padding-left: 18px; }
+  .tweak-strip { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tweak-chip { background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.3); color: #fde68a; padding: 3px 9px; border-radius: 8px; font-size: 12px; }
+  .tweak-chip code { color: #fef9c3; }
+  .update-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .update-stats { color: var(--muted); font-size: 12.5px; }
+  .stat-add { color: var(--add-fg); font-weight: 700; }
+  .stat-del { color: var(--del-fg); font-weight: 700; }
+  .update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .act-btn { display: inline-block; padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; text-decoration: none; background: var(--surface2); border: 1px solid var(--border); color: #e2e8f0; }
+  .act-btn:hover { border-color: var(--accent); }
+  .act-primary { background: rgba(124,156,255,.18); border-color: rgba(124,156,255,.5); color: #dbeafe; }
+  .legacy-section { margin-top: 32px; }
+  .legacy-section h2 { font-size: 16px; color: var(--muted); margin-bottom: 10px; }
+  .legacy-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .legacy-row { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .main-link { color: #93c5fd; text-decoration: none; font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  .meta a { color: #cbd5e1; }
+  .empty-box { background: var(--surface); border: 1px dashed var(--border); border-radius: 14px; padding: 32px; color: var(--muted); text-align: center; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="hero">
-    <h1>🏕️ Night Camp Patch Diff Archive (v2.0)</h1>
-    <div class="sub">เวอร์ชันล่าสุดที่ตรวจพบ: <strong>v0.3.147</strong> (<code>game-20261128-2255</code>) · ตรวจล่าสุด 28 พ.ย. 2569 23:32:19</div>
+    <h1>🏕️ Night Camp — บันทึกอัปเดตและแกะแพตช์เจาะลึก (v3.0)</h1>
+    <div class="sub">เวอร์ชันล่าสุด: <strong>v0.3.151</strong> (<code>game-20261201-0916</code>) · ตรวจล่าสุด 03 ธ.ค. 2569 00:53:33 · รวม 5 อัปเดตใน Timeline</div>
     <div class="quick-links">
       <a class="pill" href="https://play.nightcamp.app/" target="_blank" rel="noopener noreferrer">🎮 เข้าเกม Night Camp</a>
       <a class="pill" href="https://nightcamp.app/news" target="_blank" rel="noopener noreferrer">📰 ข่าวแพตช์ทางการ</a>
     </div>
   </header>
-  <ul><li class="row">
-              <a class="main-link" href="./diff_game-20261128-1729_to_game-20261128-2255.html">🔍 game-20261128-1729 → game-20261128-2255</a>
-              <span class="meta">1.08 MB · <a href="./diff_game-20261128-1729_to_game-20261128-2255.md">Markdown</a></span>
-            </li></ul>
+
+  <div class="filter-bar">
+    <input id="q" type="search" placeholder="ค้นหาอัปเดต เช่น บอส, นินจา, แอส, AUTO, ตลาดกลาง, รูน, สัตว์เลี้ยง..." autocomplete="off">
+    <div class="filter-chips">
+      <button class="fbtn active" data-cat="all">ทั้งหมด</button>
+      <button class="fbtn" data-cat="new">✨ ระบบใหม่</button>
+      <button class="fbtn" data-cat="balance">⚖️ ปรับสมดุล</button>
+      <button class="fbtn" data-cat="qol">🛠️ QoL</button>
+      <button class="fbtn" data-cat="bugfix">🐛 แก้บั๊ก</button>
+      <button class="fbtn" data-cat="silent">🕵️ แอบแก้ลับ</button>
+      <button class="fbtn" data-cat="watchlist">⭐ Watchlist</button>
+    </div>
+  </div>
+
+  <main id="timeline">
+    <section class="day-group" data-day="2026-12-01">
+        <div class="day-header">
+          <span class="day-date-pill">1 ธ.ค. 2569</span>
+          <span class="day-count">2 อัปเดต</span>
+        </div>
+        <details class="day-details" open>
+          <summary class="day-toggle">ดูรายละเอียดทั้ง 2 อัปเดตของวันที่ 1 ธ.ค. 2569</summary>
+          <div class="day-cards"><article class="update-card" data-cats="qol server watchlist" data-search="ปลดล็อก auto กลับมาเก็บของแม้มอนรุม + ปรับเซิร์ฟเวอร์และระบบโค้ดช่วงคนเยอะ ย้อนระบบ auto ให้เดินเก็บของได้เหมือนเดิมแม้โดนมอนรุม 2 ตัวขึ้นไป พร้อมปรับปรุงเซิร์ฟเวอร์และระบบโค้ดต่างๆ ให้เสถียรขึ้นช่วงคนเล่นเยอะ 0.3.151 game-20261201-0916 drop auto auto: กลับมาเดินเก็บของตอนมีมอนรุมเหมือนเดิม ของดรอปไม่ค้างบนพื้นจนหาย รหัสยืนยันอีเมล โค้ดแลกของ โค้ดเชิญ และรีเซ็ตรหัสผ่าน: ใช้ได้ต่อเนื่องขึ้นช่วงคนเล่นเยอะ ปรับเซิร์ฟเวอร์ให้เบาลงช่วงคนเล่นเยอะ 🤖 auto ฟาร์ม: ยกเลิกข้อจำกัดห้ามเก็บของตอนมอนรุม ถอดระบบตรวจจับมอนสเตอร์ตามตัว (`chase = { max: 1, r: 600 }`, `chasers`, `chased`) ที่เดิมจะสั่งยกเลิกคิวเก็บของ (`loot = null; waits = null;`) ทันทีเมื่อมีมอนสเตอร์ที่มีชีวิตและไม่ใช่หุ่นซ้อม (`!e.dummy`) เล็งผู้เล่นตั้งแต่ 2 ตัวขึ้นไปในรัศมี 600 หน่วย (นอกโหมดยืนตี) ทำให้บอทกลับมาเดินเก็บไอเทมดรอปได้ตามเดิมแม้อยู่ระหว่างโดนมอนรุม ครอบคลุมทุกรอบการเก็บทั้ง `pressdue`, `holddue`, `grabdue` และโหมดเก็บทันที ลดปัญหาของดรอปค้างบนพื้นจนหาย ลบออบเจ็กต์ `a.chase` และฟังก์ชัน `a.chasers` ที่เคยใช้ตรวจสอบ/บันทึกค่าออกจาก `autofarm.js` ทั้งหมด (-16 บรรทัด) autofarm.js 🖥️ เซิร์ฟเวอร์และระบบโค้ด/ยืนยันตัวตนช่วงคนเล่นเยอะ ปรับปรุงรหัสยืนยันอีเมล, โค้ดแลกของ, โค้ดเชิญ และระบบรีเซ็ตรหัสผ่าน ให้เรียกใช้งานได้ต่อเนื่องขึ้นในช่วงเวลาที่มีผู้เล่นหนาแน่น ปรับลดภาระการทำงานของฝั่งเซิร์ฟเวอร์ให้เบาลงช่วงคนเล่นเยอะ (เป็นการแก้ฝั่งเซิร์ฟเวอร์ ไม่มีการเปลี่ยนแปลงโค้ด js ฝั่งไคลเอนต์ในส่วนนี้)">
+            <div class="update-top">
+              <div class="update-pills">
+                <span class="time-pill">09:18 น.</span>
+                <span class="ver-pill">v0.3.150 → v0.3.151</span>
+                <span class="pill-badge pill-official">OFFICIAL PATCH</span>
+                <span class="pill-badge pill-force">FORCE</span>
+                <span class="pill-badge pill-latest">ล่าสุด</span>
+                <span class="pill-badge pill-watch">⭐ drop</span><span class="pill-badge pill-watch">⭐ auto</span>
+              </div>
+              <span class="build-code">game-20261201-0916</span>
+            </div>
+            <h3 class="update-headline">ปลดล็อก AUTO กลับมาเก็บของแม้มอนรุม + ปรับเซิร์ฟเวอร์และระบบโค้ดช่วงคนเยอะ</h3>
+            <p class="update-tldr">ย้อนระบบ AUTO ให้เดินเก็บของได้เหมือนเดิมแม้โดนมอนรุม 2 ตัวขึ้นไป พร้อมปรับปรุงเซิร์ฟเวอร์และระบบโค้ดต่างๆ ให้เสถียรขึ้นช่วงคนเล่นเยอะ</p>
+            <div class="cat-grid"><article class="cat-card cat-qol" data-cat="qol">
+        <div class="cat-top">
+          <span class="cat-pill cat-qol">🛠️ ปรับปรุงระบบ &amp; QoL</span>
+          <div class="cat-files"><code>autofarm.js</code></div>
+        </div>
+        <h3 class="cat-title">🤖 AUTO ฟาร์ม: ยกเลิกข้อจำกัดห้ามเก็บของตอนมอนรุม</h3>
+        <ul class="cat-bullets"><li>ถอดระบบตรวจจับมอนสเตอร์ตามตัว (`CHASE = { max: 1, r: 600 }`, `chasers`, `chased`) ที่เดิมจะสั่งยกเลิกคิวเก็บของ (`loot = null; waits = null;`) ทันทีเมื่อมีมอนสเตอร์ที่มีชีวิตและไม่ใช่หุ่นซ้อม (`!e.dummy`) เล็งผู้เล่นตั้งแต่ 2 ตัวขึ้นไปในรัศมี 600 หน่วย (นอกโหมดยืนตี)</li><li>ทำให้บอทกลับมาเดินเก็บไอเทมดรอปได้ตามเดิมแม้อยู่ระหว่างโดนมอนรุม ครอบคลุมทุกรอบการเก็บทั้ง `pressDue`, `holdDue`, `grabDue` และโหมดเก็บทันที ลดปัญหาของดรอปค้างบนพื้นจนหาย</li><li>ลบออบเจ็กต์ `A.chase` และฟังก์ชัน `A.chasers` ที่เคยใช้ตรวจสอบ/บันทึกค่าออกจาก `autofarm.js` ทั้งหมด (-16 บรรทัด)</li></ul>
+      </article><article class="cat-card cat-server" data-cat="server">
+        <div class="cat-top">
+          <span class="cat-pill cat-server">📡 เซิร์ฟเวอร์ &amp; ความปลอดภัย</span>
+          
+        </div>
+        <h3 class="cat-title">🖥️ เซิร์ฟเวอร์และระบบโค้ด/ยืนยันตัวตนช่วงคนเล่นเยอะ</h3>
+        <ul class="cat-bullets"><li>ปรับปรุงรหัสยืนยันอีเมล, โค้ดแลกของ, โค้ดเชิญ และระบบรีเซ็ตรหัสผ่าน ให้เรียกใช้งานได้ต่อเนื่องขึ้นในช่วงเวลาที่มีผู้เล่นหนาแน่น</li><li>ปรับลดภาระการทำงานของฝั่งเซิร์ฟเวอร์ให้เบาลงช่วงคนเล่นเยอะ (เป็นการแก้ฝั่งเซิร์ฟเวอร์ ไม่มีการเปลี่ยนแปลงโค้ด JS ฝั่งไคลเอนต์ในส่วนนี้)</li></ul>
+      </article></div>
+            
+            
+            <div class="update-footer">
+              <div class="update-stats">
+                JS แก้ไข <strong>2</strong> · เพิ่ม <strong>+0</strong> · โค้ด <span class="stat-add">+1</span>/<span class="stat-del">-16</span>
+              </div>
+              <div class="update-actions">
+                <a class="act-btn act-primary" href="./diff_game-20261201-0325_to_game-20261201-0916.html">🔍 เปิด Visual Code Diff</a>
+                <a class="act-btn" href="./diff_game-20261201-0325_to_game-20261201-0916.md">📄 Markdown</a>
+                
+              </div>
+            </div>
+          </article>
+<article class="update-card" data-cats="new qol balance silent bugfix watchlist" data-search="มงกุฎบอส 5 ชนิดกลับมาดรอป ปรับ auto รอชุบ 29 วิ และเตรียมระบบตีบวกแบบใหม่ refine hard มงกุฎบอสกลับมาดรอปและตีบวกได้ auto รอเพื่อนชุบ 29 วินาทีพร้อมฟาร์มต่อเอง และแอบใส่ระบบตีบวกเผาเหรียญ refine hard รอเปิดสวิตช์ 0.3.150 game-20261201-0325 นินจา assassin นักฆ่า drop rune market auto code event มงกุฎบอสทั้ง 5 แบบกลับมาดรอปจากบอส เทรด ฝากคลัง ขาย และตีบวกได้เหมือนของบอสชิ้นอื่น ตลาดกลาง: มีชั้นสัตว์เลี้ยงและแฟชั่น ตัวกรองค้นของได้ครบทุกชิ้น สกิล: ฮีลนักบวชคลาส 3 ศรัทธานักบุญ และวงกระแทกเหยี่ยวทำงานตามการ์ด สกิลรูปกรวยและไฟวิญญาณโดนตรงจุดที่เล็ง ฝนดาบดาราเป็นใบดาบแสง auto: หมดแรงในปาร์ตี้จะรอเพื่อนชุบ 29 วินาทีแล้วฟาร์มต่อ มือถือ: พิมพ์แชทได้ แท็บแชทอยู่ในกรอบ ปรับเซิร์ฟเวอร์ให้ลื่นขึ้นเมื่อเปิดต่อเนื่องนาน มดและโครงกระดูกที่เรียกมาช่วยสู้แสดงบนจอแล้ว 👑 มงกุฎบอส 5 แบบ และระบบช่วยเหลือเซิร์ฟเวอร์ มงกุฎบอส 5 ชนิดกลับมาดรอปจากบอสประจำเซ็ตตามเรตปกติ (kind d) สามารถแลกเปลี่ยน ฝากคลัง ขาย และตีบวกได้เป็นชิ้นที่ 3 ของเซ็ตบอส มดและโครงกระดูกซัมมอนจากอาวุธ (whelpers) แสดงผลโมเดลและแอนิเมชันบนหน้าจอบนเซิร์ฟเวอร์จริงแล้ว ไม่ล่องหนอีกต่อไป setfx.js wabil.js 🤖 ปรับปรุงระบบ auto และโหมดซัพพอร์ต เมื่อตัวละครหมดแรงขณะมีปาร์ตี้ ระบบ auto จะไม่ปิดตัวเอง แต่จะรอเพื่อนชุบชีวิต 29 วินาที หากฟื้นขึ้นมาในแมพเดิมจะเดินหน้าฟาร์มต่อทันที auto จะไม่ออกเดินไปเก็บของหากมีมอนสเตอร์รุมตีอยู่มากกว่า 1 ตัว (ระยะ 600 px) โดยจะหันมาเคลียร์มอนสเตอร์ก่อน โหมดซัพพอร์ต: สกิล &#39;ปาฏิหาริย์&#39; (bi_miracle) รองรับการกดใช้อัตโนมัติเมื่อมีคนตายในระยะ 600 px หรือมีสมาชิกปาร์ตี้เลือดต่ำกว่าเกณฑ์ตั้งแต่ 2 คนขึ้นไป และเดินไปหาเพื่อนเพื่อบัฟ/ชุบได้ไกลขึ้นถึง 1800 px auto ไม่สะดุดเมื่อสวมใส่ของรีลิก &#39;คำสัญญาเลือด&#39; ที่ใช้ hp แทน sp ในการออกสกิล autofarm.js autosupport.js autopremium.js ⚔️ แก้ไขบั๊กสกิลและคำนวณระยะโจมตี ฮีลนักบวชคลาส 3: โบนัสร่างนักบุญ (+30%) และร่างผู้เฝ้าประภาคาร (+20%) รวมถึงรุ่งอรุณ (+50%) มีผลกับทุกสกิลฮีล (รวมถึงแสงเยียวยา) ศรัทธานักบุญ: ได้รับแต้มศรัทธา 3 แต้มจากการฮีลทุกรูปแบบ ไม่จำกัดเฉพาะสกิลฮีลพื้นฐาน วงกระแทกเหยี่ยว (เหยี่ยวจันทร์โฉบ): ขยายระยะดาเมจสแปลชกว้างขึ้น 2% ต่อเลเวลถูกต้องตามการ์ด ระยะสกิลรูปกรวยและไฟวิญญาณ: ไฟวิญญาณยิงออกจากแนวเล็งระดับความสูง 45 px เหนือเท้า ไม่บินข้ามหัวมอนสเตอร์ และมอนสเตอร์ที่ประชิดตัวในระยะ 20 px โดนดาเมจรูปกรวยทุกองศา ปรับแอนิเมชัน &#39;ฝนดาบดารา&#39; (sb_rain) เป็นใบดาบแสง 3 เล่มต่อชั้นตกลงมาตรงจุดดาเมจอย่างแม่นยำ priest_skills.js class2_skills_a.js skills_v21.js class3_core.js class3_skills_c.js jobs3_skills_a.js frostfx.js 🏪 ตลาดกลาง ระบบแชท และข้อมูล ui ละเอียด ตลาดกลาง: เพิ่มการแสดงผลชิ้นส่วนสัตว์เลี้ยงและแฟชั่น พร้อมไอคอนและชื่อที่ถูกต้อง ค้นหาของได้ครบทุกชิ้น แชทบันทึก (sys log): เพิ่มฟิลเตอร์ 4 หมวดแยกเปิด/ปิดได้ (exp, ของ, ประกาศ, ระบบ) รีออปชันสัตว์เลี้ยง: เพิ่มปุ่มกดดู &#39;อัตราออก&#39; ตารางสุ่มออปชันสัตว์เลี้ยงขั้น 1-5 และเปอร์เซ็นต์อย่างละเอียด หน้าต่างเปรียบเทียบอุปกรณ์: แสดงค่า atk อาวุธจริงตามสเกลของอาชีพ ไม่ทำให้สับสนเหมือนการเทียบตัวเลขดิบ sq/cmarket.js chat.js sq/petopt.js sq/wcard.js wcompare.js statdetail.js 🤫 ซุ่มเตรียมระบบตีบวกยากเผาเหรียญ (refine hard) เพิ่มโค้ดระบบตีบวกแบบใหม่ refine hard (+1 ถึง +10): ล้มเหลวมีโอกาสไอเทมแตก 5% (break), ไม่แตกมีโอกาสตก 1 ขั้น 50% หรือตก 2 ขั้น 10% เพิ่มไอเทมหินกันแตก (ป้องกันแตกแต่ยังตกขั้นได้) และหินคงขั้น g1-g4 (mat_hold_g1..g3 และ mat_safety กลายเป็น g4) เพิ่มตัวเร่งการตีบวก 3 ชนิด 4 ระดับ (น้ำมันชุบทอง +10%, ชาเหล็กกล้า +10%, ถ่านไฟแรง +5%) โดยเพดานโอกาสสำเร็จสูงสุดตันที่ 95% ตั้งแต่ +6 ขึ้นไป จะต้องใช้วัตถุดิบข้ามสาย (เหล็ก/ไม้/ผ้า) 1 ใน 3 ของสายหลัก และเปิดระบบ refine swap ซื้อวัตถุดิบที่ขาดด้วยเงินเหรียญตามราคาตลาดกลาง x1.5 หรือราคาพื้นฐาน x5 เพิ่มบัฟ refine set dr: เสื้อและกางเกงที่บวก +7/+8/+9/+10 จะลดดาเมจที่ได้รับ 1%/2%/3%/4% refinehard.js online/refinehard.js 📱 แก้ไขบั๊กอุปกรณ์พกพาและระบบหลุดเชื่อมต่อ โหมดประหยัดพลังงานบนมือถือ: แสดงสถานะการหลุดและการพยายามต่อเซิร์ฟเวอร์ใหม่ ไม่ค้างที่หน้าจอดำหลอกตา กลไก bug report ดักจับข้อมูล webgl context lost บน ios และประวัติการหลุด 5 ครั้งล่าสุดเพื่อส่งวิเคราะห์ แก้ไขช่องพิมพ์แชทและแท็บบนมือถือให้อยู่ในกรอบ ui อย่างถูกต้อง powersave.js gl2d.js bugreport.js online/conn.js ระบบตีบวกยาก refine hard (refinehard.js / online/refinehard.js) โอกาสแตก 5%, ตก 1 ขั้น 50%, ตก 2 ขั้น 10%, ตัวเร่งบวกโอกาสสำเร็จ, บัฟลดดาเมจเมื่อบวกชุด +7 ถึง +10 และระบบสลับซื้อวัตถุดิบด้วยเหรียญ ระบบสมุดบันทึกสถิติ auto (botreport.js) เพิ่มการมาร์กสถานะไอเทมว่าเก็บเข้ากระเป๋าสำเร็จจริงหรือไม่ และแยกรายการของที่ได้จากปาร์ตี้ ระบบส่งรายงานบั๊ก (bugreport.js) แอบเก็บประวัติการหลุดการเชื่อมต่อ 5 ครั้งหลังสุด, อาการจอภาพ webgl context lost บน ios และประวัติเดินชนติดขัดของ auto การป้องกันไม่ให้นำไอเทมที่กดล็อกไว้ไปเผลอย่อยลงดาวในระบบสมุด (online/extras.js)">
+            <div class="update-top">
+              <div class="update-pills">
+                <span class="time-pill">03:26 น.</span>
+                <span class="ver-pill">v0.3.149 → v0.3.150</span>
+                <span class="pill-badge pill-official">OFFICIAL PATCH</span>
+                <span class="pill-badge pill-force">FORCE</span>
+                
+                <span class="pill-badge pill-watch">⭐ นินจา</span><span class="pill-badge pill-watch">⭐ assassin</span><span class="pill-badge pill-watch">⭐ นักฆ่า</span><span class="pill-badge pill-watch">⭐ drop</span><span class="pill-badge pill-watch">⭐ rune</span>
+              </div>
+              <span class="build-code">game-20261201-0325</span>
+            </div>
+            <h3 class="update-headline">มงกุฎบอส 5 ชนิดกลับมาดรอป ปรับ AUTO รอชุบ 29 วิ และเตรียมระบบตีบวกแบบใหม่ Refine Hard</h3>
+            <p class="update-tldr">มงกุฎบอสกลับมาดรอปและตีบวกได้ AUTO รอเพื่อนชุบ 29 วินาทีพร้อมฟาร์มต่อเอง และแอบใส่ระบบตีบวกเผาเหรียญ Refine Hard รอเปิดสวิตช์</p>
+            <div class="cat-grid"><article class="cat-card cat-new" data-cat="new">
+        <div class="cat-top">
+          <span class="cat-pill cat-new">✨ เนื้อหาและระบบใหม่</span>
+          <div class="cat-files"><code>setfx.js</code><code>wabil.js</code></div>
+        </div>
+        <h3 class="cat-title">👑 มงกุฎบอส 5 แบบ และระบบช่วยเหลือเซิร์ฟเวอร์</h3>
+        <ul class="cat-bullets"><li>มงกุฎบอส 5 ชนิดกลับมาดรอปจากบอสประจำเซ็ตตามเรตปกติ (kind D) สามารถแลกเปลี่ยน ฝากคลัง ขาย และตีบวกได้เป็นชิ้นที่ 3 ของเซ็ตบอส</li><li>มดและโครงกระดูกซัมมอนจากอาวุธ (wHelpers) แสดงผลโมเดลและแอนิเมชันบนหน้าจอบนเซิร์ฟเวอร์จริงแล้ว ไม่ล่องหนอีกต่อไป</li></ul>
+      </article><article class="cat-card cat-qol" data-cat="qol">
+        <div class="cat-top">
+          <span class="cat-pill cat-qol">🛠️ ปรับปรุงระบบ &amp; QoL</span>
+          <div class="cat-files"><code>autofarm.js</code><code>autosupport.js</code><code>autopremium.js</code></div>
+        </div>
+        <h3 class="cat-title">🤖 ปรับปรุงระบบ AUTO และโหมดซัพพอร์ต</h3>
+        <ul class="cat-bullets"><li>เมื่อตัวละครหมดแรงขณะมีปาร์ตี้ ระบบ AUTO จะไม่ปิดตัวเอง แต่จะรอเพื่อนชุบชีวิต 29 วินาที หากฟื้นขึ้นมาในแมพเดิมจะเดินหน้าฟาร์มต่อทันที</li><li>AUTO จะไม่ออกเดินไปเก็บของหากมีมอนสเตอร์รุมตีอยู่มากกว่า 1 ตัว (ระยะ 600 px) โดยจะหันมาเคลียร์มอนสเตอร์ก่อน</li><li>โหมดซัพพอร์ต: สกิล &#39;ปาฏิหาริย์&#39; (bi_miracle) รองรับการกดใช้อัตโนมัติเมื่อมีคนตายในระยะ 600 px หรือมีสมาชิกปาร์ตี้เลือดต่ำกว่าเกณฑ์ตั้งแต่ 2 คนขึ้นไป และเดินไปหาเพื่อนเพื่อบัฟ/ชุบได้ไกลขึ้นถึง 1800 px</li><li>AUTO ไม่สะดุดเมื่อสวมใส่ของรีลิก &#39;คำสัญญาเลือด&#39; ที่ใช้ HP แทน SP ในการออกสกิล</li></ul>
+      </article><article class="cat-card cat-balance" data-cat="balance">
+        <div class="cat-top">
+          <span class="cat-pill cat-balance">⚖️ ปรับสมดุลและตัวเลข</span>
+          <div class="cat-files"><code>priest_skills.js</code><code>class2_skills_a.js</code><code>skills_v21.js</code><code>class3_core.js</code><code>class3_skills_c.js</code><code>jobs3_skills_a.js</code><code>frostfx.js</code></div>
+        </div>
+        <h3 class="cat-title">⚔️ แก้ไขบั๊กสกิลและคำนวณระยะโจมตี</h3>
+        <ul class="cat-bullets"><li>ฮีลนักบวชคลาส 3: โบนัสร่างนักบุญ (+30%) และร่างผู้เฝ้าประภาคาร (+20%) รวมถึงรุ่งอรุณ (+50%) มีผลกับทุกสกิลฮีล (รวมถึงแสงเยียวยา)</li><li>ศรัทธานักบุญ: ได้รับแต้มศรัทธา 3 แต้มจากการฮีลทุกรูปแบบ ไม่จำกัดเฉพาะสกิลฮีลพื้นฐาน</li><li>วงกระแทกเหยี่ยว (เหยี่ยวจันทร์โฉบ): ขยายระยะดาเมจสแปลชกว้างขึ้น 2% ต่อเลเวลถูกต้องตามการ์ด</li><li>ระยะสกิลรูปกรวยและไฟวิญญาณ: ไฟวิญญาณยิงออกจากแนวเล็งระดับความสูง 45 px เหนือเท้า ไม่บินข้ามหัวมอนสเตอร์ และมอนสเตอร์ที่ประชิดตัวในระยะ 20 px โดนดาเมจรูปกรวยทุกองศา</li><li>ปรับแอนิเมชัน &#39;ฝนดาบดารา&#39; (sb_rain) เป็นใบดาบแสง 3 เล่มต่อชั้นตกลงมาตรงจุดดาเมจอย่างแม่นยำ</li></ul>
+      </article><article class="cat-card cat-qol" data-cat="qol">
+        <div class="cat-top">
+          <span class="cat-pill cat-qol">🛠️ ปรับปรุงระบบ &amp; QoL</span>
+          <div class="cat-files"><code>sq/cmarket.js</code><code>chat.js</code><code>sq/petopt.js</code><code>sq/wcard.js</code><code>wcompare.js</code><code>statdetail.js</code></div>
+        </div>
+        <h3 class="cat-title">🏪 ตลาดกลาง ระบบแชท และข้อมูล UI ละเอียด</h3>
+        <ul class="cat-bullets"><li>ตลาดกลาง: เพิ่มการแสดงผลชิ้นส่วนสัตว์เลี้ยงและแฟชั่น พร้อมไอคอนและชื่อที่ถูกต้อง ค้นหาของได้ครบทุกชิ้น</li><li>แชทบันทึก (sys log): เพิ่มฟิลเตอร์ 4 หมวดแยกเปิด/ปิดได้ (EXP, ของ, ประกาศ, ระบบ)</li><li>รีออปชันสัตว์เลี้ยง: เพิ่มปุ่มกดดู &#39;อัตราออก&#39; ตารางสุ่มออปชันสัตว์เลี้ยงขั้น 1-5 และเปอร์เซ็นต์อย่างละเอียด</li><li>หน้าต่างเปรียบเทียบอุปกรณ์: แสดงค่า ATK อาวุธจริงตามสเกลของอาชีพ ไม่ทำให้สับสนเหมือนการเทียบตัวเลขดิบ</li></ul>
+      </article><article class="cat-card cat-silent" data-cat="silent">
+        <div class="cat-top">
+          <span class="cat-pill cat-silent">🕵️ แอบแก้ลับในโค้ด</span>
+          <div class="cat-files"><code>refinehard.js</code><code>online/refinehard.js</code></div>
+        </div>
+        <h3 class="cat-title">🤫 ซุ่มเตรียมระบบตีบวกยากเผาเหรียญ (Refine Hard)</h3>
+        <ul class="cat-bullets"><li>เพิ่มโค้ดระบบตีบวกแบบใหม่ Refine Hard (+1 ถึง +10): ล้มเหลวมีโอกาสไอเทมแตก 5% (BREAK), ไม่แตกมีโอกาสตก 1 ขั้น 50% หรือตก 2 ขั้น 10%</li><li>เพิ่มไอเทมหินกันแตก (ป้องกันแตกแต่ยังตกขั้นได้) และหินคงขั้น G1-G4 (mat_hold_g1..g3 และ mat_safety กลายเป็น G4)</li><li>เพิ่มตัวเร่งการตีบวก 3 ชนิด 4 ระดับ (น้ำมันชุบทอง +10%, ชาเหล็กกล้า +10%, ถ่านไฟแรง +5%) โดยเพดานโอกาสสำเร็จสูงสุดตันที่ 95%</li><li>ตั้งแต่ +6 ขึ้นไป จะต้องใช้วัตถุดิบข้ามสาย (เหล็ก/ไม้/ผ้า) 1 ใน 3 ของสายหลัก และเปิดระบบ Refine Swap ซื้อวัตถุดิบที่ขาดด้วยเงินเหรียญตามราคาตลาดกลาง x1.5 หรือราคาพื้นฐาน x5</li><li>เพิ่มบัฟ Refine Set DR: เสื้อและกางเกงที่บวก +7/+8/+9/+10 จะลดดาเมจที่ได้รับ 1%/2%/3%/4%</li></ul>
+      </article><article class="cat-card cat-bugfix" data-cat="bugfix">
+        <div class="cat-top">
+          <span class="cat-pill cat-bugfix">🐛 แก้ไขบั๊ก &amp; เสถียรภาพ</span>
+          <div class="cat-files"><code>powersave.js</code><code>gl2d.js</code><code>bugreport.js</code><code>online/conn.js</code></div>
+        </div>
+        <h3 class="cat-title">📱 แก้ไขบั๊กอุปกรณ์พกพาและระบบหลุดเชื่อมต่อ</h3>
+        <ul class="cat-bullets"><li>โหมดประหยัดพลังงานบนมือถือ: แสดงสถานะการหลุดและการพยายามต่อเซิร์ฟเวอร์ใหม่ ไม่ค้างที่หน้าจอดำหลอกตา</li><li>กลไก Bug Report ดักจับข้อมูล WebGL Context Lost บน iOS และประวัติการหลุด 5 ครั้งล่าสุดเพื่อส่งวิเคราะห์</li><li>แก้ไขช่องพิมพ์แชทและแท็บบนมือถือให้อยู่ในกรอบ UI อย่างถูกต้อง</li></ul>
+      </article></div>
+            <div class="hidden-mini"><strong>🕵️ แอบแก้ลับในโค้ด:</strong><ul><li>ระบบตีบวกยาก Refine Hard (refinehard.js / online/refinehard.js) โอกาสแตก 5%, ตก 1 ขั้น 50%, ตก 2 ขั้น 10%, ตัวเร่งบวกโอกาสสำเร็จ, บัฟลดดาเมจเมื่อบวกชุด +7 ถึง +10 และระบบสลับซื้อวัตถุดิบด้วยเหรียญ</li><li>ระบบสมุดบันทึกสถิติ AUTO (botreport.js) เพิ่มการมาร์กสถานะไอเทมว่าเก็บเข้ากระเป๋าสำเร็จจริงหรือไม่ และแยกรายการของที่ได้จากปาร์ตี้</li><li>ระบบส่งรายงานบั๊ก (bugreport.js) แอบเก็บประวัติการหลุดการเชื่อมต่อ 5 ครั้งหลังสุด, อาการจอภาพ WebGL Context Lost บน iOS และประวัติเดินชนติดขัดของ AUTO</li><li>การป้องกันไม่ให้นำไอเทมที่กดล็อกไว้ไปเผลอย่อยลงดาวในระบบสมุด (online/extras.js)</li></ul></div>
+            
+            <div class="update-footer">
+              <div class="update-stats">
+                JS แก้ไข <strong>79</strong> · เพิ่ม <strong>+2</strong> · โค้ด <span class="stat-add">+1482</span>/<span class="stat-del">-207</span>
+              </div>
+              <div class="update-actions">
+                <a class="act-btn act-primary" href="./diff_game-20261129-1955_to_game-20261201-0325.html">🔍 เปิด Visual Code Diff</a>
+                <a class="act-btn" href="./diff_game-20261129-1955_to_game-20261201-0325.md">📄 Markdown</a>
+                
+              </div>
+            </div>
+          </article></div>
+        </details>
+      </section>
+<section class="day-group" data-day="2026-11-29">
+        <div class="day-header">
+          <span class="day-date-pill">29 พ.ย. 2569</span>
+          <span class="day-count">1 อัปเดต</span>
+        </div>
+        <details class="day-details" open>
+          <summary class="day-toggle">ดูรายละเอียดทั้ง 1 อัปเดตของวันที่ 29 พ.ย. 2569</summary>
+          <div class="day-cards"><article class="update-card" data-cats="new balance qol bugfix silent watchlist" data-search="อัปเดตชุดและอาวุธบอส lv 99 ใหม่ 26 ชิ้น, คืนของทองลงมอน lv 90+, ระบบล็อกอินยืนยันผ่าน google บอส lv 99 มีอาวุธและชุดใหม่ทรงพลังกว่าเดิม ของทอง/ตำนานกลับไปดรอปจากมอนสเตอร์ lv 90+ และยืนยันไอดีผ่าน google ได้ทันที 0.3.149 game-20261129-1955 shinobi drop market auto code event ยืนยันอีเมลได้ทันทีด้วยบัญชี google ไม่ต้องรอรหัสทางอีเมล บอสเลเวล 99 ทั้ง 5 ตัวดรอปของใหม่ประจำบอส: อาวุธ ชุด และหมวก แรงกว่าของทองเดิม ของทองและของในตำนานกลับมาดรอปจากมอนสเตอร์ตามเดิม เปิดคลังหรือกระเป๋าแล้วเฟรมเรตไม่ตก เอฟเฟกต์คลาส 3 ตอนเล่นออนไลน์แสดงตามสายอาชีพของตัวละคร ⚔️ อาวุธบอสเลเวล 99 ชุดใหม่และอบิลิตี้ประจำตัว เพิ่มอาวุธบอสใหม่ 26 ชิ้น เกรด 4 คลาส d สเตตัสเทียบเท่าอาวุธมังกรลาวา ทดแทนตำแหน่งอาวุธทองเดิมในเทเบิลบอส หุ่นร้อยเชือก (hundred_string): อบิลิตี้ &#39;10% คลื่นเสี้ยวจันทร์ 300% · ต้านมืด 20%&#39; แม่มังกรไพร (dragon_mother): อบิลิตี้ &#39;10% ใบมีดลมพุ่งเป็นแนว 300% · ต้านลม 20%&#39; นักบุญออเรล ทั้ง 2 ร่าง (sb_aurel / sb_aurel2): อบิลิตี้ &#39;10% แสงฮีลเราและแผดเผารอบตัว 300% · ต้านศักดิ์สิทธิ์ 20%&#39; ออเรเลียน (aurelion): อบิลิตี้ &#39;10% อุกกาบาตตกใส่ 300% · ต้านศักดิ์สิทธิ์ 20%&#39; เพิ่มคีย์ wsklate เพื่อจัดลำดับสกิลเสริมอาวุธให้อยู่หลังสุด ป้องกันไม่ให้ไปกระทบลำดับสกิลของอาวุธทอง/ตำนานเดิม bossgear.js wskill.js cas/13d512134f2a.js cas/b391fd83809b.js 🛡️ เซ็ตเกราะบอส lv 97 และพาสซีฟเซ็ตโบนัสใหม่ (+15%) เพิ่มชุดเซ็ตบอสเกรด 4 (lv 97) ทั้ง 4 สาย สเตตัสและโบนัสแรงกว่าเซ็ตทองเดิม 15% พร้อมเครื่องประดับประจำเซ็ต เกราะเกล็ดมารดาไพร (hv_wyrmmother): โบนัส 3 ชิ้น ตายไม่ได้ 1 ครั้งทุก 261 วินาที (จากเดิม 300 วิ) เหลือ hp 1 อมตะ 2.3 วินาที (เดิม 2.0 วิ) ชุดจอมโจรดาวตก (lt_starthief): โบนัส 3 ชิ้น วัตถุดิบที่เก็บได้มีโอกาส 11.5% (เดิม 10%) ได้เพิ่มอีก 1 ชิ้น ชุดนักเชิดร้อยสาย (mg_puppeteer): โบนัส 3 ชิ้น ความเสียหายทุกธาตุแรงขึ้น 18.4% (เดิม 16%) ชุดพรานสายใยดาว (rg_starweb): โบนัส 3 ชิ้น วิ่งเร็วขึ้น +23% (เดิม +20%) และความเร็วโจมตี +5.75% (เดิม +5%) bossgear.js bossgear_setfx.js the one (cc757a79) the outfit catalog (dd39aa88) 🎲 ปรับโครงสร้างระบบดรอปไอเทมทองและไอเทมในตำนาน ถอดของในตำนานทั้ง 30 ชิ้นออกจากบอส lv 99 นำกลับไปให้มอนสเตอร์เลเวล 90+ ทุกตัวในโลกดรอปที่อัตรา 0.002% ต่อชิ้น ของทอง 41 ชิ้นเดิมถูกถอดออกจากเทเบิลบอส ให้ดรอปเฉพาะจากมอนสเตอร์ทั่วไปตามเดิม หมวก winghelm (lv 90) และ shinobi (lv 95) ถูกปรับเป็นดรอปเฉพาะมอนสเตอร์ทั่วไป โดยบอสเนื้อเรื่อง 6 ตัวถูกสลับไปดรอปหมวก slouch (lv 85) แทน บอสแม่มังกรไพรและหุ่นร้อยเชือก เพิ่มอัตราดรอปเซ็ต threat ประจำตัว 4 ชิ้นที่อัตรา 0.5% ต่อชิ้น คทา staff_inga ถูกเปลี่ยนเป็นของดรอปเฉพาะมอนสเตอร์สไลม์ และเพิ่มคทาราชินีหิมะรากดำ (st_frostqueen) เป็นของ inga โดยเฉพาะ loot.js rootboss.js bossgear_root.js threat.js sq/wcard.js mapdrops.js 🔑 ระบบยืนยันอีเมลทันทีด้วย google (google identity services) สามารถกดปุ่ม sign in with google เพื่อยืนยันบัญชีได้ทันทีโดยไม่ต้องรอ otp ทางอีเมล หาก gmail ที่ล็อกอินไม่ตรงกับอีเมลที่เคยกรอกไว้ ระบบจะแสดงหน้าต่างถามเพื่อสลับอีเมลและยืนยันในขั้นตอนเดียว (จำกัดการเปลี่ยน 1 ครั้ง และต้องใส่รหัสผ่านเกม) เพิ่มหน้าต่างเสนอทางเลือกสำหรับผู้เล่นที่เคยย้ายไปใช้อีเมลอื่น (เช่น hotmail) ให้สามารถกดเปลี่ยนกลับมาใช้ gmail ได้ 1 ครั้ง ตรวจจับเบราว์เซอร์ in-app เช่น line หรือ facebook และแจ้งเตือนให้เปิดผ่าน chrome หรือ safari เพื่อใช้งานปุ่ม google online/verify.js online/gsi.js sq/verify.js ⚡ ปรับปรุงประสิทธิภาพ (fps) และ ai ออโต้ฟาร์มในดันเจี้ยนรายวัน แก้ปัญหาเฟรมเรตตกเมื่อเปิดกระเป๋าหรือคลัง โดยสั่งหยุด animation (animation-play-state: paused) ขององค์ประกอบพื้นหลังที่ถูกซ่อน เช่น จุดแดงแจ้งเตือนและเอฟเฟกต์สกิล ปรับปรุงระบบเดินของ auto farm ในดันเจี้ยนรายวัน (daily dungeon) ให้เดินมุ่งหน้าไปยังประตูด่านถัดไปหรือห้องบอสโดยอัตโนมัติเมื่อไม่มีมอนสเตอร์ให้ตี และตั้งค่าให้ตีบอสห้องสุดท้ายเสมอแม้จะปิดออปชันตีบอสไว้ก็ตาม ปรับการซิงก์เน็ตเวิร์กออนไลน์: ระบบ keyframe จะละเว้น self.market, marketstack และ social หากฝั่ง client มีข้อมูลสมบูรณ์อยู่แล้วเพื่อลดการส่งข้อมูลซ้ำซ้อน sq/hud.js autofarm.js online/dailydun.js online/conn.js ✨ แก้ไขการแสดงผลเอฟเฟกต์คลาส 3 โหมดออนไลน์ แก้ไขบั๊กเอฟเฟกต์แสงคลาส 3 (เสาแสง, คลื่นพลัง, อุกกาบาต, การตื่นรู้) ในโหมดออนไลน์ของผู้เล่นอื่นหรือของตนเองที่แสดงผลเป็นสีขาวล้วน ให้แสดงแสงและธีมสีตรงตามสายอาชีพ (lk.herolook) แก้ไขการระบุตัวตนตัวละครออนไลน์ในสแนปช็อตเซิร์ฟเวอร์ ให้ตรวจสอบ snapshot self.id ได้ถูกต้องแม้ฝั่งเว็บเพจจะไม่มี player.id โดยตรง lightkit.js ?online (84dbcf8e) ?online (116f9601) ?online (d66a5ceb) ?online (629a1b3d) ?online (a66282b4) ?online (9a1318ac) 🤫 การปรับแก้ที่ไม่ได้ระบุในแพตช์โน้ตทางการ ไอเทมบอสใหม่เลเวล 99 และคทา st_frostqueen ถูกตั้งค่าปิดไม่ให้แสดงในสมุดสะสม (offbook) บอสเนื้อเรื่อง 6 ตัว (sb_puppet3, sb_nocturne, sb_puppet4, sb_puppet5, sb_severin, sb_lumen3) ถูกดาวน์เกรดหมวกดรอปจากหมวก shinobi/winghelm เป็น slouch (lv 85) ข้อความเงื่อนไขการใช้งานและนโยบายในหน้าเลือกตัวละคร (lobby) ถูกปรับลดความยาวข้อความภาษาไทยและอังกฤษให้กระชับยิ่งขึ้น จำกัด font weight ในหน้าต่างยืนยันตัวตนไม่ให้เกิน 700 เพื่อป้องกันไม่ให้ฟอนต์ภาษาอังกฤษดีดกลับไปเป็น serif พื้นฐานของเบราว์เซอร์ book.js loot.js online/lobby.js sq/verify.js อาวุธบอสใหม่และคทา st_frostqueen ถูกยกเว้นไม่ให้ปรากฏในสมุดสะสม (offbook) บอสเนื้อเรื่อง 6 ตัวถูกเนิร์ฟของดรอปหมวกเป็น slouch (lv 85) เนื่องจากดึง winghelm และ shinobi ไปเป็นของมอนสเตอร์ทั่วไป ระบบออโต้ฟาร์มในดันเจี้ยนรายวันถูกบังคับให้ตีบอสเสมอ แม้ผู้เล่นจะตั้งค่า &#39;ปิดการตีบอส&#39; ไว้ในหน้าตั้งค่าหลัก การปรับแก้ wording หน้าข้อตกลงและเงื่อนไข (terms/refund/privacy) ในหน้า lobby ให้สั้นลง ปรับการส่ง snapshot network ตัด market/social ซ้ำซ้อนระหว่างเชื่อมต่อแผนที่เดิม">
+            <div class="update-top">
+              <div class="update-pills">
+                <span class="time-pill">19:57 น.</span>
+                <span class="ver-pill">v0.3.148 → v0.3.149</span>
+                <span class="pill-badge pill-official">OFFICIAL PATCH</span>
+                <span class="pill-badge pill-force">FORCE</span>
+                
+                <span class="pill-badge pill-watch">⭐ shinobi</span><span class="pill-badge pill-watch">⭐ drop</span><span class="pill-badge pill-watch">⭐ market</span><span class="pill-badge pill-watch">⭐ auto</span><span class="pill-badge pill-watch">⭐ code</span>
+              </div>
+              <span class="build-code">game-20261129-1955</span>
+            </div>
+            <h3 class="update-headline">อัปเดตชุดและอาวุธบอส Lv 99 ใหม่ 26 ชิ้น, คืนของทองลงมอน Lv 90+, ระบบล็อกอินยืนยันผ่าน Google</h3>
+            <p class="update-tldr">บอส Lv 99 มีอาวุธและชุดใหม่ทรงพลังกว่าเดิม ของทอง/ตำนานกลับไปดรอปจากมอนสเตอร์ Lv 90+ และยืนยันไอดีผ่าน Google ได้ทันที</p>
+            <div class="cat-grid"><article class="cat-card cat-new" data-cat="new">
+        <div class="cat-top">
+          <span class="cat-pill cat-new">✨ เนื้อหาและระบบใหม่</span>
+          <div class="cat-files"><code>bossgear.js</code><code>wskill.js</code><code>cas/13d512134f2a.js</code><code>cas/b391fd83809b.js</code></div>
+        </div>
+        <h3 class="cat-title">⚔️ อาวุธบอสเลเวล 99 ชุดใหม่และอบิลิตี้ประจำตัว</h3>
+        <ul class="cat-bullets"><li>เพิ่มอาวุธบอสใหม่ 26 ชิ้น เกรด 4 คลาส D สเตตัสเทียบเท่าอาวุธมังกรลาวา ทดแทนตำแหน่งอาวุธทองเดิมในเทเบิลบอส</li><li>หุ่นร้อยเชือก (hundred_string): อบิลิตี้ &#39;10% คลื่นเสี้ยวจันทร์ 300% · ต้านมืด 20%&#39;</li><li>แม่มังกรไพร (dragon_mother): อบิลิตี้ &#39;10% ใบมีดลมพุ่งเป็นแนว 300% · ต้านลม 20%&#39;</li><li>นักบุญออเรล ทั้ง 2 ร่าง (sb_aurel / sb_aurel2): อบิลิตี้ &#39;10% แสงฮีลเราและแผดเผารอบตัว 300% · ต้านศักดิ์สิทธิ์ 20%&#39;</li><li>ออเรเลียน (aurelion): อบิลิตี้ &#39;10% อุกกาบาตตกใส่ 300% · ต้านศักดิ์สิทธิ์ 20%&#39;</li><li>เพิ่มคีย์ wskLate เพื่อจัดลำดับสกิลเสริมอาวุธให้อยู่หลังสุด ป้องกันไม่ให้ไปกระทบลำดับสกิลของอาวุธทอง/ตำนานเดิม</li></ul>
+      </article><article class="cat-card cat-new" data-cat="new">
+        <div class="cat-top">
+          <span class="cat-pill cat-new">✨ เนื้อหาและระบบใหม่</span>
+          <div class="cat-files"><code>bossgear.js</code><code>bossgear_setfx.js</code><code>the one (cc757a79)</code><code>the outfit catalog (dd39aa88)</code></div>
+        </div>
+        <h3 class="cat-title">🛡️ เซ็ตเกราะบอส Lv 97 และพาสซีฟเซ็ตโบนัสใหม่ (+15%)</h3>
+        <ul class="cat-bullets"><li>เพิ่มชุดเซ็ตบอสเกรด 4 (Lv 97) ทั้ง 4 สาย สเตตัสและโบนัสแรงกว่าเซ็ตทองเดิม 15% พร้อมเครื่องประดับประจำเซ็ต</li><li>เกราะเกล็ดมารดาไพร (hv_wyrmmother): โบนัส 3 ชิ้น ตายไม่ได้ 1 ครั้งทุก 261 วินาที (จากเดิม 300 วิ) เหลือ HP 1 อมตะ 2.3 วินาที (เดิม 2.0 วิ)</li><li>ชุดจอมโจรดาวตก (lt_starthief): โบนัส 3 ชิ้น วัตถุดิบที่เก็บได้มีโอกาส 11.5% (เดิม 10%) ได้เพิ่มอีก 1 ชิ้น</li><li>ชุดนักเชิดร้อยสาย (mg_puppeteer): โบนัส 3 ชิ้น ความเสียหายทุกธาตุแรงขึ้น 18.4% (เดิม 16%)</li><li>ชุดพรานสายใยดาว (rg_starweb): โบนัส 3 ชิ้น วิ่งเร็วขึ้น +23% (เดิม +20%) และความเร็วโจมตี +5.75% (เดิม +5%)</li></ul>
+      </article><article class="cat-card cat-balance" data-cat="balance">
+        <div class="cat-top">
+          <span class="cat-pill cat-balance">⚖️ ปรับสมดุลและตัวเลข</span>
+          <div class="cat-files"><code>loot.js</code><code>rootboss.js</code><code>bossgear_root.js</code><code>threat.js</code><code>sq/wcard.js</code><code>mapdrops.js</code></div>
+        </div>
+        <h3 class="cat-title">🎲 ปรับโครงสร้างระบบดรอปไอเทมทองและไอเทมในตำนาน</h3>
+        <ul class="cat-bullets"><li>ถอดของในตำนานทั้ง 30 ชิ้นออกจากบอส Lv 99 นำกลับไปให้มอนสเตอร์เลเวล 90+ ทุกตัวในโลกดรอปที่อัตรา 0.002% ต่อชิ้น</li><li>ของทอง 41 ชิ้นเดิมถูกถอดออกจากเทเบิลบอส ให้ดรอปเฉพาะจากมอนสเตอร์ทั่วไปตามเดิม</li><li>หมวก winghelm (Lv 90) และ shinobi (Lv 95) ถูกปรับเป็นดรอปเฉพาะมอนสเตอร์ทั่วไป โดยบอสเนื้อเรื่อง 6 ตัวถูกสลับไปดรอปหมวก slouch (Lv 85) แทน</li><li>บอสแม่มังกรไพรและหุ่นร้อยเชือก เพิ่มอัตราดรอปเซ็ต Threat ประจำตัว 4 ชิ้นที่อัตรา 0.5% ต่อชิ้น</li><li>คทา staff_inga ถูกเปลี่ยนเป็นของดรอปเฉพาะมอนสเตอร์สไลม์ และเพิ่มคทาราชินีหิมะรากดำ (st_frostqueen) เป็นของ Inga โดยเฉพาะ</li></ul>
+      </article><article class="cat-card cat-new" data-cat="new">
+        <div class="cat-top">
+          <span class="cat-pill cat-new">✨ เนื้อหาและระบบใหม่</span>
+          <div class="cat-files"><code>online/verify.js</code><code>online/gsi.js</code><code>sq/verify.js</code></div>
+        </div>
+        <h3 class="cat-title">🔑 ระบบยืนยันอีเมลทันทีด้วย Google (Google Identity Services)</h3>
+        <ul class="cat-bullets"><li>สามารถกดปุ่ม Sign in with Google เพื่อยืนยันบัญชีได้ทันทีโดยไม่ต้องรอ OTP ทางอีเมล</li><li>หาก Gmail ที่ล็อกอินไม่ตรงกับอีเมลที่เคยกรอกไว้ ระบบจะแสดงหน้าต่างถามเพื่อสลับอีเมลและยืนยันในขั้นตอนเดียว (จำกัดการเปลี่ยน 1 ครั้ง และต้องใส่รหัสผ่านเกม)</li><li>เพิ่มหน้าต่างเสนอทางเลือกสำหรับผู้เล่นที่เคยย้ายไปใช้อีเมลอื่น (เช่น Hotmail) ให้สามารถกดเปลี่ยนกลับมาใช้ Gmail ได้ 1 ครั้ง</li><li>ตรวจจับเบราว์เซอร์ In-App เช่น LINE หรือ Facebook และแจ้งเตือนให้เปิดผ่าน Chrome หรือ Safari เพื่อใช้งานปุ่ม Google</li></ul>
+      </article><article class="cat-card cat-qol" data-cat="qol">
+        <div class="cat-top">
+          <span class="cat-pill cat-qol">🛠️ ปรับปรุงระบบ &amp; QoL</span>
+          <div class="cat-files"><code>sq/hud.js</code><code>autofarm.js</code><code>online/dailydun.js</code><code>online/conn.js</code></div>
+        </div>
+        <h3 class="cat-title">⚡ ปรับปรุงประสิทธิภาพ (FPS) และ AI ออโต้ฟาร์มในดันเจี้ยนรายวัน</h3>
+        <ul class="cat-bullets"><li>แก้ปัญหาเฟรมเรตตกเมื่อเปิดกระเป๋าหรือคลัง โดยสั่งหยุด animation (animation-play-state: paused) ขององค์ประกอบพื้นหลังที่ถูกซ่อน เช่น จุดแดงแจ้งเตือนและเอฟเฟกต์สกิล</li><li>ปรับปรุงระบบเดินของ Auto Farm ในดันเจี้ยนรายวัน (Daily Dungeon) ให้เดินมุ่งหน้าไปยังประตูด่านถัดไปหรือห้องบอสโดยอัตโนมัติเมื่อไม่มีมอนสเตอร์ให้ตี และตั้งค่าให้ตีบอสห้องสุดท้ายเสมอแม้จะปิดออปชันตีบอสไว้ก็ตาม</li><li>ปรับการซิงก์เน็ตเวิร์กออนไลน์: ระบบ Keyframe จะละเว้น self.market, marketStack และ social หากฝั่ง Client มีข้อมูลสมบูรณ์อยู่แล้วเพื่อลดการส่งข้อมูลซ้ำซ้อน</li></ul>
+      </article><article class="cat-card cat-bugfix" data-cat="bugfix">
+        <div class="cat-top">
+          <span class="cat-pill cat-bugfix">🐛 แก้ไขบั๊ก &amp; เสถียรภาพ</span>
+          <div class="cat-files"><code>lightkit.js</code><code>?online (84dbcf8e)</code><code>?online (116f9601)</code><code>?online (d66a5ceb)</code><code>?online (629a1b3d)</code><code>?online (a66282b4)</code><code>?online (9a1318ac)</code></div>
+        </div>
+        <h3 class="cat-title">✨ แก้ไขการแสดงผลเอฟเฟกต์คลาส 3 โหมดออนไลน์</h3>
+        <ul class="cat-bullets"><li>แก้ไขบั๊กเอฟเฟกต์แสงคลาส 3 (เสาแสง, คลื่นพลัง, อุกกาบาต, การตื่นรู้) ในโหมดออนไลน์ของผู้เล่นอื่นหรือของตนเองที่แสดงผลเป็นสีขาวล้วน ให้แสดงแสงและธีมสีตรงตามสายอาชีพ (LK.heroLook)</li><li>แก้ไขการระบุตัวตนตัวละครออนไลน์ในสแนปช็อตเซิร์ฟเวอร์ ให้ตรวจสอบ snapshot self.id ได้ถูกต้องแม้ฝั่งเว็บเพจจะไม่มี player.id โดยตรง</li></ul>
+      </article><article class="cat-card cat-silent" data-cat="silent">
+        <div class="cat-top">
+          <span class="cat-pill cat-silent">🕵️ แอบแก้ลับในโค้ด</span>
+          <div class="cat-files"><code>book.js</code><code>loot.js</code><code>online/lobby.js</code><code>sq/verify.js</code></div>
+        </div>
+        <h3 class="cat-title">🤫 การปรับแก้ที่ไม่ได้ระบุในแพตช์โน้ตทางการ</h3>
+        <ul class="cat-bullets"><li>ไอเทมบอสใหม่เลเวล 99 และคทา st_frostqueen ถูกตั้งค่าปิดไม่ให้แสดงในสมุดสะสม (offBook)</li><li>บอสเนื้อเรื่อง 6 ตัว (sb_puppet3, sb_nocturne, sb_puppet4, sb_puppet5, sb_severin, sb_lumen3) ถูกดาวน์เกรดหมวกดรอปจากหมวก shinobi/winghelm เป็น slouch (Lv 85)</li><li>ข้อความเงื่อนไขการใช้งานและนโยบายในหน้าเลือกตัวละคร (Lobby) ถูกปรับลดความยาวข้อความภาษาไทยและอังกฤษให้กระชับยิ่งขึ้น</li><li>จำกัด Font Weight ในหน้าต่างยืนยันตัวตนไม่ให้เกิน 700 เพื่อป้องกันไม่ให้ฟอนต์ภาษาอังกฤษดีดกลับไปเป็น Serif พื้นฐานของเบราว์เซอร์</li></ul>
+      </article></div>
+            <div class="hidden-mini"><strong>🕵️ แอบแก้ลับในโค้ด:</strong><ul><li>อาวุธบอสใหม่และคทา st_frostqueen ถูกยกเว้นไม่ให้ปรากฏในสมุดสะสม (offBook)</li><li>บอสเนื้อเรื่อง 6 ตัวถูกเนิร์ฟของดรอปหมวกเป็น slouch (Lv 85) เนื่องจากดึง winghelm และ shinobi ไปเป็นของมอนสเตอร์ทั่วไป</li><li>ระบบออโต้ฟาร์มในดันเจี้ยนรายวันถูกบังคับให้ตีบอสเสมอ แม้ผู้เล่นจะตั้งค่า &#39;ปิดการตีบอส&#39; ไว้ในหน้าตั้งค่าหลัก</li><li>การปรับแก้ Wording หน้าข้อตกลงและเงื่อนไข (Terms/Refund/Privacy) ในหน้า Lobby ให้สั้นลง</li></ul></div>
+            
+            <div class="update-footer">
+              <div class="update-stats">
+                JS แก้ไข <strong>29</strong> · เพิ่ม <strong>+4</strong> · โค้ด <span class="stat-add">+2528</span>/<span class="stat-del">-99</span>
+              </div>
+              <div class="update-actions">
+                <a class="act-btn act-primary" href="./diff_game-20261128-2344_to_game-20261129-1955.html">🔍 เปิด Visual Code Diff</a>
+                <a class="act-btn" href="./diff_game-20261128-2344_to_game-20261129-1955.md">📄 Markdown</a>
+                
+              </div>
+            </div>
+          </article></div>
+        </details>
+      </section>
+<section class="day-group" data-day="2026-11-28">
+        <div class="day-header">
+          <span class="day-date-pill">28 พ.ย. 2569</span>
+          <span class="day-count">2 อัปเดต</span>
+        </div>
+        <details class="day-details" open>
+          <summary class="day-toggle">ดูรายละเอียดทั้ง 2 อัปเดตของวันที่ 28 พ.ย. 2569</summary>
+          <div class="day-cards"><article class="update-card" data-cats="bugfix server" data-search="hotfix v0.3.148 แก้ปัญหาเข้าเกมจากหน้าเลือกตัวละครไม่ได้ในบางกรณี (ฝั่งเซิร์ฟเวอร์) แพตช์ hotfix แก้ปัญหาเข้าเกมจากหน้าเลือกตัวละครไม่ได้ในบางกรณี โดยไม่มีการแก้โค้ด js ฝั่งผู้เล่น 0.3.148 game-20261128-2344 hotfix: แก้ปัญหาเข้าเกมจากหน้าเลือกตัวละครไม่ได้ในบางกรณี 🛠️ แก้ไขปัญหาการเข้าเกม (hotfix) แก้ปัญหาเข้าเกมจากหน้าเลือกตัวละครไม่ได้ในบางกรณี ตามประกาศ patch notes อย่างเป็นทางการ อัปเดตจากเวอร์ชัน v0.3.147 (game-20261128-2255) เป็น v0.3.148 (game-20261128-2344) แบบไม่บังคับอัปเดต (force=false) 🖥️ สถานะโค้ดฝั่ง client และฝั่งเซิร์ฟเวอร์ ตรวจพบโค้ดเกมเพลย์ฝั่ง client js ที่ถูกแก้ไขจำนวน 0 ไฟล์ (ไม่นับรวม asset manifest ที่สร้างอัตโนมัติ) คาดว่าเป็นการแก้ไขปัญหาที่ฝั่งเซิร์ฟเวอร์โดยตรง และไม่มีการปรับสมดุลหรือเปลี่ยนกลไกเกมเพลย์ใดๆ">
+            <div class="update-top">
+              <div class="update-pills">
+                <span class="time-pill">23:46 น.</span>
+                <span class="ver-pill">v0.3.147 → v0.3.148</span>
+                <span class="pill-badge pill-official">OFFICIAL PATCH</span>
+                
+                
+                
+              </div>
+              <span class="build-code">game-20261128-2344</span>
+            </div>
+            <h3 class="update-headline">Hotfix v0.3.148 แก้ปัญหาเข้าเกมจากหน้าเลือกตัวละครไม่ได้ในบางกรณี (ฝั่งเซิร์ฟเวอร์)</h3>
+            <p class="update-tldr">แพตช์ Hotfix แก้ปัญหาเข้าเกมจากหน้าเลือกตัวละครไม่ได้ในบางกรณี โดยไม่มีการแก้โค้ด JS ฝั่งผู้เล่น</p>
+            <div class="cat-grid"><article class="cat-card cat-bugfix" data-cat="bugfix">
+        <div class="cat-top">
+          <span class="cat-pill cat-bugfix">🐛 แก้ไขบั๊ก &amp; เสถียรภาพ</span>
+          
+        </div>
+        <h3 class="cat-title">🛠️ แก้ไขปัญหาการเข้าเกม (Hotfix)</h3>
+        <ul class="cat-bullets"><li>แก้ปัญหาเข้าเกมจากหน้าเลือกตัวละครไม่ได้ในบางกรณี ตามประกาศ Patch Notes อย่างเป็นทางการ</li><li>อัปเดตจากเวอร์ชัน v0.3.147 (game-20261128-2255) เป็น v0.3.148 (game-20261128-2344) แบบไม่บังคับอัปเดต (force=false)</li></ul>
+      </article><article class="cat-card cat-server" data-cat="server">
+        <div class="cat-top">
+          <span class="cat-pill cat-server">📡 เซิร์ฟเวอร์ &amp; ความปลอดภัย</span>
+          
+        </div>
+        <h3 class="cat-title">🖥️ สถานะโค้ดฝั่ง Client และฝั่งเซิร์ฟเวอร์</h3>
+        <ul class="cat-bullets"><li>ตรวจพบโค้ดเกมเพลย์ฝั่ง Client JS ที่ถูกแก้ไขจำนวน 0 ไฟล์ (ไม่นับรวม asset manifest ที่สร้างอัตโนมัติ)</li><li>คาดว่าเป็นการแก้ไขปัญหาที่ฝั่งเซิร์ฟเวอร์โดยตรง และไม่มีการปรับสมดุลหรือเปลี่ยนกลไกเกมเพลย์ใดๆ</li></ul>
+      </article></div>
+            
+            
+            <div class="update-footer">
+              <div class="update-stats">
+                JS แก้ไข <strong>0</strong> · เพิ่ม <strong>+0</strong> · โค้ด <span class="stat-add">+0</span>/<span class="stat-del">-0</span>
+              </div>
+              <div class="update-actions">
+                <a class="act-btn act-primary" href="./diff_game-20261128-2255_to_game-20261128-2344.html">🔍 เปิด Visual Code Diff</a>
+                <a class="act-btn" href="./diff_game-20261128-2255_to_game-20261128-2344.md">📄 Markdown</a>
+                
+              </div>
+            </div>
+          </article>
+<article class="update-card" data-cats="qol server watchlist" data-search="ปรับระบบยืนยันอีเมลขยายเวลาเป็น 7 วัน พับหน้าต่างได้ และลดความแออัดตอนเข้าเกม อัปเดต v0.3.147 ขยายเวลายืนยันอีเมลเป็น 7 วัน รหัสใช้ได้ 24 ชม. พับหน้าต่างในเกมได้ และปรับการกระจายผู้เล่นตอนเข้าเกม 0.3.147 game-20261128-2255 code รหัสยืนยันทางอีเมลใช้ได้นาน 24 ชั่วโมง และรหัสจากอีเมลฉบับก่อนหน้ายังใช้ได้ ขอรหัสใหม่ได้ทุก 5 นาที ไม่ต้องกดขอซ้ำระหว่างรอ หน้าต่างยืนยันอีเมลในเกมพับเก็บได้ ขยายเวลายืนยันอีเมลเป็น 7 วัน ปรับการกระจายผู้เล่นตอนเข้าเกม ลดความแออัด 📧 ปรับปรุงระบบยืนยันอีเมลและหน้าต่างยืนยันบัญชี ขยายระยะเวลายืนยันอีเมลสำหรับบัญชีผู้เล่นเป็น 7 วัน รหัสยืนยันทางอีเมลมีอายุการใช้งานนานขึ้นเป็น 24 ชั่วโมง และรหัสจากอีเมลฉบับก่อนหน้ายังคงใช้งานได้ ปรับคูลดาวน์การขอรหัสยืนยันใหม่เป็นทุก 5 นาที โดยไม่ต้องกดขอซ้ำระหว่างรอ หน้าต่างยืนยันอีเมลภายในเกมสามารถพับเก็บได้แล้ว ช่วยให้ไม่บังหน้าจอขณะเล่น หมายเหตุจากข้อมูล diff: พบการอ้างอิงไฟล์ระบบยืนยันบัญชีในแพตช์นี้ (online/verify.js และ sq/verify.js) แต่ตัว diff แสดงสถานะ (+0/-0) จึงไม่มีรายละเอียดโค้ดภายในเพิ่มเติม online/verify.js sq/verify.js 🌐 ปรับการกระจายผู้เล่นตอนเข้าเกมและการอัปเดตบิลด์ ปรับระบบการกระจายผู้เล่นตอนเข้าเกมเพื่อลดความแออัดในพื้นที่ มีการระบุไฟล์หน้าเข้าเกม online/lobby.js และรายการภาพบิลด์ (the build&#39;s pictures by content b7466d8b) ด้วยสถานะ (+0/-0) โดยไม่พบรายละเอียดโค้ดฝั่งไคลเอนต์ที่เปลี่ยนแปลงเพิ่มเติมใน diff นี้ (คาดว่าตรรกะหลักทำงานฝั่งเซิร์ฟเวอร์) online/lobby.js the build&#39;s pictures by content (b7466d8b)">
+            <div class="update-top">
+              <div class="update-pills">
+                <span class="time-pill">22:56 น.</span>
+                <span class="ver-pill">v0.3.146 → v0.3.147</span>
+                <span class="pill-badge pill-official">OFFICIAL PATCH</span>
+                <span class="pill-badge pill-force">FORCE</span>
+                
+                <span class="pill-badge pill-watch">⭐ code</span>
+              </div>
+              <span class="build-code">game-20261128-2255</span>
+            </div>
+            <h3 class="update-headline">ปรับระบบยืนยันอีเมลขยายเวลาเป็น 7 วัน พับหน้าต่างได้ และลดความแออัดตอนเข้าเกม</h3>
+            <p class="update-tldr">อัปเดต v0.3.147 ขยายเวลายืนยันอีเมลเป็น 7 วัน รหัสใช้ได้ 24 ชม. พับหน้าต่างในเกมได้ และปรับการกระจายผู้เล่นตอนเข้าเกม</p>
+            <div class="cat-grid"><article class="cat-card cat-qol" data-cat="qol">
+        <div class="cat-top">
+          <span class="cat-pill cat-qol">🛠️ ปรับปรุงระบบ &amp; QoL</span>
+          <div class="cat-files"><code>online/verify.js</code><code>sq/verify.js</code></div>
+        </div>
+        <h3 class="cat-title">📧 ปรับปรุงระบบยืนยันอีเมลและหน้าต่างยืนยันบัญชี</h3>
+        <ul class="cat-bullets"><li>ขยายระยะเวลายืนยันอีเมลสำหรับบัญชีผู้เล่นเป็น 7 วัน</li><li>รหัสยืนยันทางอีเมลมีอายุการใช้งานนานขึ้นเป็น 24 ชั่วโมง และรหัสจากอีเมลฉบับก่อนหน้ายังคงใช้งานได้</li><li>ปรับคูลดาวน์การขอรหัสยืนยันใหม่เป็นทุก 5 นาที โดยไม่ต้องกดขอซ้ำระหว่างรอ</li><li>หน้าต่างยืนยันอีเมลภายในเกมสามารถพับเก็บได้แล้ว ช่วยให้ไม่บังหน้าจอขณะเล่น</li><li>หมายเหตุจากข้อมูล Diff: พบการอ้างอิงไฟล์ระบบยืนยันบัญชีในแพตช์นี้ (online/verify.js และ sq/verify.js) แต่ตัว Diff แสดงสถานะ (+0/-0) จึงไม่มีรายละเอียดโค้ดภายในเพิ่มเติม</li></ul>
+      </article><article class="cat-card cat-server" data-cat="server">
+        <div class="cat-top">
+          <span class="cat-pill cat-server">📡 เซิร์ฟเวอร์ &amp; ความปลอดภัย</span>
+          <div class="cat-files"><code>online/lobby.js</code><code>the build&#39;s pictures by content (b7466d8b)</code></div>
+        </div>
+        <h3 class="cat-title">🌐 ปรับการกระจายผู้เล่นตอนเข้าเกมและการอัปเดตบิลด์</h3>
+        <ul class="cat-bullets"><li>ปรับระบบการกระจายผู้เล่นตอนเข้าเกมเพื่อลดความแออัดในพื้นที่</li><li>มีการระบุไฟล์หน้าเข้าเกม online/lobby.js และรายการภาพบิลด์ (the build&#39;s pictures by content b7466d8b) ด้วยสถานะ (+0/-0) โดยไม่พบรายละเอียดโค้ดฝั่งไคลเอนต์ที่เปลี่ยนแปลงเพิ่มเติมใน Diff นี้ (คาดว่าตรรกะหลักทำงานฝั่งเซิร์ฟเวอร์)</li></ul>
+      </article></div>
+            
+            
+            <div class="update-footer">
+              <div class="update-stats">
+                JS แก้ไข <strong>4</strong> · เพิ่ม <strong>+0</strong> · โค้ด <span class="stat-add">+0</span>/<span class="stat-del">-0</span>
+              </div>
+              <div class="update-actions">
+                <a class="act-btn act-primary" href="./diff_game-20261128-1729_to_game-20261128-2255.html">🔍 เปิด Visual Code Diff</a>
+                <a class="act-btn" href="./diff_game-20261128-1729_to_game-20261128-2255.md">📄 Markdown</a>
+                
+              </div>
+            </div>
+          </article></div>
+        </details>
+      </section>
+    
+  </main>
+
+  
 </div>
+<script>
+(() => {
+  const input = document.getElementById('q');
+  const btns = Array.from(document.querySelectorAll('.fbtn'));
+  const cards = Array.from(document.querySelectorAll('.update-card'));
+  const days = Array.from(document.querySelectorAll('.day-group'));
+  let activeCat = 'all';
+
+  function applyFilter() {
+    const q = (input.value || '').trim().toLowerCase();
+    for (const card of cards) {
+      const cats = (card.dataset.cats || '').split(/s+/).filter(Boolean);
+      const catOk = activeCat === 'all' || cats.includes(activeCat);
+      const textOk = !q || (card.dataset.search || '').includes(q);
+      card.classList.toggle('hidden', !(catOk && textOk));
+    }
+    for (const day of days) {
+      const visible = day.querySelectorAll('.update-card:not(.hidden)').length;
+      day.classList.toggle('hidden', visible === 0);
+    }
+  }
+
+  input.addEventListener('input', applyFilter);
+  for (const btn of btns) {
+    btn.addEventListener('click', () => {
+      activeCat = btn.dataset.cat;
+      btns.forEach((b) => b.classList.toggle('active', b === btn));
+      applyFilter();
+    });
+  }
+})();
+</script>
 </body>
 </html>

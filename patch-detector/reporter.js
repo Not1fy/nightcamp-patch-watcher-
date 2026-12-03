@@ -1,6 +1,6 @@
 'use strict';
 
-const USE_COLOR = !process.env.NO_COLOR && process.stdout.isTTY !== false;
+const USE_COLOR = !process.env.NO_COLOR && Boolean(process.stdout.isTTY);
 
 const C = {
   reset: USE_COLOR ? '\x1b[0m' : '',
@@ -16,6 +16,19 @@ const C = {
   bgRed: USE_COLOR ? '\x1b[41m' : '',
   bgYellow: USE_COLOR ? '\x1b[43m' : ''
 };
+
+const CATEGORY_META = {
+  new: { label: '✨ เนื้อหาและระบบใหม่', short: 'ระบบใหม่', cls: 'cat-new', emoji: '✨' },
+  balance: { label: '⚖️ ปรับสมดุลและตัวเลข', short: 'ปรับสมดุล', cls: 'cat-balance', emoji: '⚖️' },
+  qol: { label: '🛠️ ปรับปรุงระบบ & QoL', short: 'QoL', cls: 'cat-qol', emoji: '🛠️' },
+  bugfix: { label: '🐛 แก้ไขบั๊ก & เสถียรภาพ', short: 'แก้บั๊ก', cls: 'cat-bugfix', emoji: '🐛' },
+  silent: { label: '🕵️ แอบแก้ลับในโค้ด', short: 'แอบแก้ลับ', cls: 'cat-silent', emoji: '🕵️' },
+  server: { label: '📡 เซิร์ฟเวอร์ & ความปลอดภัย', short: 'เซิร์ฟเวอร์', cls: 'cat-server', emoji: '📡' }
+};
+
+function getCategoryMeta(type) {
+  return CATEGORY_META[String(type || '').toLowerCase()] || CATEGORY_META.qol;
+}
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -49,6 +62,46 @@ function formatThaiTime(iso) {
     minute: '2-digit',
     second: '2-digit'
   });
+}
+
+function formatThaiDateOnly(iso) {
+  if (!iso) return 'ไม่ระบุวันที่';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleDateString('th-TH', {
+    timeZone: 'Asia/Bangkok',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  });
+}
+
+function formatThaiClockOnly(iso) {
+  if (!iso) return '--:-- น.';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '--:-- น.';
+  const hm = d.toLocaleTimeString('th-TH', {
+    timeZone: 'Asia/Bangkok',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  });
+  return `${hm} น.`;
+}
+
+function getBangkokDateKey(iso) {
+  const d = new Date(iso || Date.now());
+  if (Number.isNaN(d.getTime())) return '0000-00-00';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(d);
+  const y = parts.find((p) => p.type === 'year')?.value || '0000';
+  const m = parts.find((p) => p.type === 'month')?.value || '00';
+  const day = parts.find((p) => p.type === 'day')?.value || '00';
+  return `${y}-${m}-${day}`;
 }
 
 function formatBytes(bytes) {
@@ -86,6 +139,47 @@ function filterFiles(list, filterKeyword) {
     }
     return false;
   });
+}
+
+function buildTimelineEntry(diffReport, htmlFileName, mdFileName) {
+  const ai = diffReport.aiSummary && diffReport.aiSummary.ok ? diffReport.aiSummary : null;
+  const dm = diffReport.datamine || {};
+  return {
+    reportFile: htmlFileName,
+    mdFile: mdFileName,
+    date: diffReport.to?.date || diffReport.generatedAt || new Date().toISOString(),
+    generatedAt: diffReport.generatedAt || new Date().toISOString(),
+    patchKind: diffReport.patchKind || 'silent',
+    force: Boolean(diffReport.to?.force),
+    fromVersion: diffReport.from?.version || 'unknown',
+    toVersion: diffReport.to?.version || 'unknown',
+    fromBuild: diffReport.from?.build || 'unknown',
+    toBuild: diffReport.to?.build || 'unknown',
+    newsUrl: diffReport.to?.newsUrl || null,
+    summary: {
+      modifiedScripts: diffReport.summary?.modifiedScripts || 0,
+      addedScripts: diffReport.summary?.addedScripts || 0,
+      removedScripts: diffReport.summary?.removedScripts || 0,
+      totalAddedLines: diffReport.summary?.totalAddedLines || 0,
+      totalRemovedLines: diffReport.summary?.totalRemovedLines || 0
+    },
+    watchlist: (diffReport.watchlistMatches || []).map((w) => w.keyword),
+    notes: Array.isArray(diffReport.to?.notes) ? diffReport.to.notes.slice(0, 15) : [],
+    ai: ai
+      ? {
+          model: ai.model || '',
+          headline: ai.headline || '',
+          impactLevel: ai.impactLevel || 'medium',
+          tldr: ai.tldr || '',
+          categories: Array.isArray(ai.categories) ? ai.categories : [],
+          gamerSummary: Array.isArray(ai.gamerSummary) ? ai.gamerSummary : [],
+          hiddenChanges: Array.isArray(ai.hiddenChanges) ? ai.hiddenChanges : []
+        }
+      : null,
+    numericTweaks: Array.isArray(dm.numericTweaks) ? dm.numericTweaks.slice(0, 12) : [],
+    newImagesCount: Array.isArray(dm.newImages) ? dm.newImages.length : 0,
+    devCommentsCount: Array.isArray(dm.devComments) ? dm.devComments.length : 0
+  };
 }
 
 function printDiffConsole(diffReport, options = {}) {
@@ -127,13 +221,23 @@ function printDiffConsole(diffReport, options = {}) {
 
   if (diffReport.aiSummary && diffReport.aiSummary.ok) {
     const ai = diffReport.aiSummary;
-    console.log(`\n  ${C.bold}${C.magenta}🤖 AI สรุปภาษาเกมเมอร์ (${ai.model} | Impact: ${ai.impactLevel.toUpperCase()}):${C.reset}`);
+    console.log(`\n  ${C.bold}${C.magenta}🤖 AI วิเคราะห์เจาะลึก (${ai.model} | Impact: ${ai.impactLevel.toUpperCase()}):${C.reset}`);
     console.log(`     ${C.bold}${ai.headline}${C.reset}`);
-    for (const item of ai.gamerSummary || []) {
-      console.log(`     • ${item}`);
+    if (ai.categories && ai.categories.length > 0) {
+      for (const cat of ai.categories) {
+        const meta = getCategoryMeta(cat.type);
+        console.log(`\n     ${C.cyan}${C.bold}[${meta.short}] ${cat.title}${C.reset}`);
+        for (const b of cat.bullets || []) {
+          console.log(`       • ${b}`);
+        }
+      }
+    } else {
+      for (const item of ai.gamerSummary || []) {
+        console.log(`     • ${item}`);
+      }
     }
     if (ai.hiddenChanges && ai.hiddenChanges.length > 0) {
-      console.log(`     ${C.yellow}${C.bold}🕵️ แอบแก้ลับในโค้ด (ไม่พบใน Patch Notes):${C.reset}`);
+      console.log(`\n     ${C.yellow}${C.bold}🕵️ แอบแก้ลับในโค้ด (ไม่พบใน Patch Notes):${C.reset}`);
       for (const h of ai.hiddenChanges) {
         console.log(`       - ${h}`);
       }
@@ -167,9 +271,15 @@ function printDiffConsole(diffReport, options = {}) {
     }
     if (dm.numericTweaks.length > 0) {
       console.log(`     ⚖️ ปรับตัวเลขสมดุล (${dm.numericTweaks.length}):`);
-      for (const t of dm.numericTweaks.slice(0, 8)) {
+      for (const t of dm.numericTweaks.slice(0, 10)) {
         const pct = t.deltaPct !== null ? ` (${t.deltaPct > 0 ? '+' : ''}${t.deltaPct}%)` : '';
         console.log(`        • [${t.file}] ${t.key}: ${t.oldVal} -> ${t.newVal}${pct}`);
+      }
+    }
+    if (dm.devComments && dm.devComments.length > 0) {
+      console.log(`     💬 Dev Comments ที่แกะได้ (${dm.devComments.length}):`);
+      for (const dc of dm.devComments.slice(0, 5)) {
+        console.log(`        • [${dc.file}] ${dc.text.slice(0, 140)}`);
       }
     }
     if (dm.newEntities.length > 0) {
@@ -321,21 +431,38 @@ function generateMarkdownReport(diffReport) {
 
   if (diffReport.aiSummary && diffReport.aiSummary.ok) {
     const ai = diffReport.aiSummary;
-    lines.push(`## 🤖 AI สรุปภาษาเกมเมอร์ (\`${ai.model}\` · Impact: \`${ai.impactLevel}\`)`);
+    lines.push(`## 🤖 AI วิเคราะห์แพตช์เจาะลึก (\`${ai.model}\` · Impact: \`${ai.impactLevel}\`)`);
     lines.push('');
     lines.push(`> **${ai.headline}**`);
-    lines.push('');
-    for (const item of ai.gamerSummary || []) {
-      lines.push(`- ${item}`);
+    if (ai.tldr) {
+      lines.push(`> *${ai.tldr}*`);
     }
-    if (ai.hiddenChanges && ai.hiddenChanges.length > 0) {
+    lines.push('');
+
+    if (Array.isArray(ai.categories) && ai.categories.length > 0) {
+      for (const cat of ai.categories) {
+        const meta = getCategoryMeta(cat.type);
+        const fileTags = cat.files?.length ? ` *(${cat.files.map((x) => `\`${x}\``).join(', ')})*` : '';
+        lines.push(`### ${cat.title} — \`${meta.short}\`${fileTags}`);
+        for (const b of cat.bullets || []) {
+          lines.push(`- ${b}`);
+        }
+        lines.push('');
+      }
+    } else {
+      for (const item of ai.gamerSummary || []) {
+        lines.push(`- ${item}`);
+      }
       lines.push('');
+    }
+
+    if (ai.hiddenChanges && ai.hiddenChanges.length > 0) {
       lines.push('### 🕵️ สิ่งที่แอบแก้ลับในโค้ด (Silent / Unannounced)');
       for (const h of ai.hiddenChanges) {
         lines.push(`- ${h}`);
       }
+      lines.push('');
     }
-    lines.push('');
   }
 
   if (diffReport.watchlistMatches && diffReport.watchlistMatches.length > 0) {
@@ -368,22 +495,30 @@ function generateMarkdownReport(diffReport) {
       lines.push('');
       lines.push('| ไฟล์ | ตัวแปร/ค่าพลัง | เดิม | ใหม่ | เปลี่ยนแปลง |');
       lines.push('| :--- | :--- | ---: | ---: | ---: |');
-      for (const t of dm.numericTweaks.slice(0, 25)) {
+      for (const t of dm.numericTweaks.slice(0, 40)) {
         const pct = t.deltaPct !== null ? `${t.deltaPct > 0 ? '+' : ''}${t.deltaPct}%` : '-';
         lines.push(`| \`${t.file}\` | \`${t.key}\` | ${t.oldVal} | ${t.newVal} | ${pct} |`);
       }
     }
+    if (dm.devComments && dm.devComments.length > 0) {
+      lines.push('');
+      lines.push(`### 💬 Developer Comments ที่แกะได้จากโค้ด (${dm.devComments.length})`);
+      for (const dc of dm.devComments.slice(0, 25)) {
+        lines.push(`- **\`${dc.file}\`** (${dc.action}): ${dc.text}`);
+      }
+    }
     if (dm.newImages.length > 0) {
       lines.push('');
-      lines.push(`### 🖼️ รูปภาพ/สไปรต์ใหม่ (${dm.newImages.length})`);
-      for (const img of dm.newImages.slice(0, 24)) {
-        lines.push(`- \`${img.path}\` *(จาก \`${img.file}\`)* — ${img.url}`);
+      lines.push(`### 🖼️ รูปภาพ/สไปรต์ใหม่และอัปเดต (${dm.newImages.length})`);
+      for (const img of dm.newImages.slice(0, 32)) {
+        const tag = img.status === 'updated' ? '[UPDATED] ' : '';
+        lines.push(`- ${tag}\`${img.path}\` *(จาก \`${img.file}\`)* — ${img.url}`);
       }
     }
     if (dm.newEntities.length > 0) {
       lines.push('');
       lines.push(`### ✨ ชื่อ/ID ใหม่ที่พบในโค้ด (${dm.newEntities.length})`);
-      for (const e of dm.newEntities.slice(0, 20)) {
+      for (const e of dm.newEntities.slice(0, 30)) {
         lines.push(`- **${e.value}** (\`${e.kind}\` ใน \`${e.file}\`)`);
       }
     }
@@ -439,14 +574,15 @@ function generateMarkdownReport(diffReport) {
         continue;
       }
       lines.push('```diff');
-      let lineBudget = 400;
+      let lineBudget = f.isGeneratedManifest ? 90 : 320;
       for (const hunk of f.hunks) {
         if (lineBudget <= 0) break;
         lines.push(`@@ -${hunk.oldStart},${hunk.oldCount} +${hunk.newStart},${hunk.newCount} @@`);
         for (const l of hunk.lines) {
           if (lineBudget <= 0) break;
           const prefix = l.type === 'add' ? '+' : l.type === 'del' ? '-' : ' ';
-          lines.push(`${prefix}${l.text}`);
+          const txt = String(l.text || '');
+          lines.push(`${prefix}${txt.length > 400 ? `${txt.slice(0, 400)} ...[truncated]` : txt}`);
           lineBudget--;
         }
       }
@@ -475,6 +611,27 @@ function generateMarkdownReport(diffReport) {
   return `${lines.join('\n')}\n`;
 }
 
+function renderCategoryCardsHtml(categories = []) {
+  if (!Array.isArray(categories) || categories.length === 0) return '';
+  return `<div class="cat-grid">${categories
+    .map((cat) => {
+      const meta = getCategoryMeta(cat.type);
+      const filesHtml =
+        cat.files && cat.files.length > 0
+          ? `<div class="cat-files">${cat.files.map((fn) => `<code>${escapeHtml(fn)}</code>`).join('')}</div>`
+          : '';
+      return `<article class="cat-card ${meta.cls}" data-cat="${escapeHtml(cat.type || 'qol')}">
+        <div class="cat-top">
+          <span class="cat-pill ${meta.cls}">${escapeHtml(meta.label)}</span>
+          ${filesHtml}
+        </div>
+        <h3 class="cat-title">${escapeHtml(cat.title)}</h3>
+        <ul class="cat-bullets">${(cat.bullets || []).map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+      </article>`;
+    })
+    .join('')}</div>`;
+}
+
 function generateHtmlReport(diffReport) {
   const s = diffReport.summary;
   const kindBadge =
@@ -490,21 +647,26 @@ function generateHtmlReport(diffReport) {
 
   const safeNewsUrl = safeHttpUrl(diffReport.to.newsUrl);
   const newsLinkHtml = safeNewsUrl
-    ? `<a class="news-btn" href="${escapeHtml(safeNewsUrl)}" target="_blank" rel="noopener noreferrer">เปิดประกาศแพตช์ฉบับเต็ม ↗</a>`
+    ? `<a class="news-btn" href="${escapeHtml(safeNewsUrl)}" target="_blank" rel="noopener noreferrer">📰 ประกาศแพตช์ทางการ ↗</a>`
     : '';
 
   const aiSectionHtml =
     diffReport.aiSummary && diffReport.aiSummary.ok
       ? `<section class="card ai-card">
           <div class="ai-head">
-            <h2>🤖 AI สรุปภาษาเกมเมอร์</h2>
+            <h2>🤖 AI เจาะลึกแพตช์ (Deep Code Intelligence)</h2>
             <span class="badge badge-ai">IMPACT: ${escapeHtml(diffReport.aiSummary.impactLevel.toUpperCase())} · ${escapeHtml(diffReport.aiSummary.model)}</span>
           </div>
           <p class="ai-headline">${escapeHtml(diffReport.aiSummary.headline)}</p>
-          <ul class="notes-list">${(diffReport.aiSummary.gamerSummary || []).map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+          ${diffReport.aiSummary.tldr ? `<p class="ai-tldr">${escapeHtml(diffReport.aiSummary.tldr)}</p>` : ''}
+          ${
+            diffReport.aiSummary.categories && diffReport.aiSummary.categories.length > 0
+              ? renderCategoryCardsHtml(diffReport.aiSummary.categories)
+              : `<ul class="notes-list">${(diffReport.aiSummary.gamerSummary || []).map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`
+          }
           ${
             diffReport.aiSummary.hiddenChanges && diffReport.aiSummary.hiddenChanges.length > 0
-              ? `<div class="hidden-box"><strong>🕵️ แอบแก้ลับในโค้ด (ไม่พบใน Patch Notes):</strong><ul>${diffReport.aiSummary.hiddenChanges.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}</ul></div>`
+              ? `<div class="hidden-box"><strong>🕵️ แอบแก้ลับในโค้ด (Silent / ไม่พบในประกาศทางการ):</strong><ul>${diffReport.aiSummary.hiddenChanges.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}</ul></div>`
               : ''
           }
         </section>`
@@ -551,23 +713,8 @@ function generateHtmlReport(diffReport) {
       ? `<section class="card">
           <h2>🕵️ Datamine & Spoiler Radar (${dm.totalFindings} รายการ)</h2>
           ${
-            dm.newImages.length > 0
-              ? `<h3>🖼️ รูปภาพ / สไปรต์ใหม่ที่พบในโค้ด (${dm.newImages.length})</h3>
-                 <div class="asset-grid">${dm.newImages
-                   .map((img) => {
-                     const safeUrl = safeHttpUrl(img.url);
-                     return `<a class="asset-tile" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">
-                       <div class="asset-thumb"><img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(img.path)}" loading="lazy" onerror="this.style.display='none'"></div>
-                       <div class="asset-name">${escapeHtml(img.path)}</div>
-                       <div class="asset-src">${escapeHtml(img.file)}</div>
-                     </a>`;
-                   })
-                   .join('')}</div>`
-              : ''
-          }
-          ${
             dm.numericTweaks.length > 0
-              ? `<h3>⚖️ ตัวเลขสมดุลที่เปลี่ยนแปลง (${dm.numericTweaks.length})</h3>
+              ? `<h3>⚖️ ตัวเลขสมดุล/ค่าพลังที่เปลี่ยนแปลง (${dm.numericTweaks.length})</h3>
                  <div class="diff-wrap"><table class="tweak-table">
                    <thead><tr><th>ไฟล์</th><th>ค่าพลัง / ตัวแปร</th><th>เดิม</th><th>ใหม่</th><th>Δ%</th></tr></thead>
                    <tbody>${dm.numericTweaks
@@ -578,6 +725,34 @@ function generateHtmlReport(diffReport) {
                      })
                      .join('')}</tbody>
                  </table></div>`
+              : ''
+          }
+          ${
+            dm.devComments && dm.devComments.length > 0
+              ? `<h3>💬 บันทึก/Comment ของผู้พัฒนาที่แกะได้จากโค้ด (${dm.devComments.length})</h3>
+                 <ul class="dev-comments">${dm.devComments
+                   .slice(0, 24)
+                   .map(
+                     (c) =>
+                       `<li><span class="meta-chip">${escapeHtml(c.file)}</span> <span class="meta-chip">${escapeHtml(c.action)}</span> ${escapeHtml(c.text)}</li>`
+                   )
+                   .join('')}</ul>`
+              : ''
+          }
+          ${
+            dm.newImages.length > 0
+              ? `<h3>🖼️ รูปภาพ / สไปรต์ใหม่และอัปเดต (${dm.newImages.length})</h3>
+                 <div class="asset-grid">${dm.newImages
+                   .map((img) => {
+                     const safeUrl = safeHttpUrl(img.url);
+                     const statusTag = img.status === 'updated' ? '<span class="meta-chip">UPDATED</span>' : '';
+                     return `<a class="asset-tile" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">
+                       <div class="asset-thumb"><img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(img.path)}" loading="lazy" onerror="this.style.display='none'"></div>
+                       <div class="asset-name">${escapeHtml(img.path)}</div>
+                       <div class="asset-src">${escapeHtml(img.file)} ${statusTag}</div>
+                     </a>`;
+                   })
+                   .join('')}</div>`
               : ''
           }
           ${
@@ -594,15 +769,16 @@ function generateHtmlReport(diffReport) {
   const notesHtml =
     diffReport.to.notes && diffReport.to.notes.length > 0
       ? `<section class="card">
-          <h2>📋 Patch Notes (${diffReport.to.notes.length})</h2>
+          <h2>📋 Patch Notes ทางการ (${diffReport.to.notes.length})</h2>
           <ul class="notes-list">${diffReport.to.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul>
         </section>`
       : '';
 
+  let openedCount = 0;
   const modifiedCards = diffReport.modifiedFiles
-    .map((f, idx) => {
+    .map((f) => {
       const tagsHtml = f.signals
-        .map((t) => `<span class="tag">${escapeHtml(t)}</span>`)
+        .map((t) => `<span class="tag${f.isGeneratedManifest ? ' tag-manifest' : ''}">${escapeHtml(t)}</span>`)
         .join('');
       const searchBlob = escapeHtml(
         [f.label, f.moduleName, f.headerSummary, f.comment, ...f.signals].filter(Boolean).join(' ').toLowerCase()
@@ -618,15 +794,20 @@ function generateHtmlReport(diffReport) {
           for (const l of hunk.lines) {
             const cls = l.type === 'add' ? 'add' : l.type === 'del' ? 'del' : 'ctx';
             const sign = l.type === 'add' ? '+' : l.type === 'del' ? '-' : ' ';
+            const textStr = String(l.text || '');
+            const safeLine = textStr.length > 1200 ? `${textStr.slice(0, 1200)} ...[line truncated]` : textStr;
             rows.push(
-              `<tr class="line-${cls}"><td class="ln">${l.oldNo ?? ''}</td><td class="ln">${l.newNo ?? ''}</td><td class="code"><span class="sign">${sign}</span>${escapeHtml(l.text)}</td></tr>`
+              `<tr class="line-${cls}"><td class="ln">${l.oldNo ?? ''}</td><td class="ln">${l.newNo ?? ''}</td><td class="code"><span class="sign">${sign}</span>${escapeHtml(safeLine)}</td></tr>`
             );
           }
         }
         bodyHtml = `<div class="diff-wrap"><table class="diff-table"><tbody>${rows.join('')}</tbody></table></div>`;
       }
 
-      return `<details class="file-card" data-kind="modified" data-search="${searchBlob}" ${idx < 8 ? 'open' : ''}>
+      const shouldOpen = !f.isGeneratedManifest && openedCount < 6;
+      if (shouldOpen) openedCount++;
+
+      return `<details class="file-card" data-kind="${f.isGeneratedManifest ? 'manifest' : 'modified'}" data-search="${searchBlob}" ${shouldOpen ? 'open' : ''}>
         <summary>
           <span class="file-left">
             <span class="status-dot dot-mod">M</span>
@@ -634,7 +815,7 @@ function generateHtmlReport(diffReport) {
             ${tagsHtml}
           </span>
           <span class="file-right">
-            <span class="meta-chip">${escapeHtml(f.matchMethod)}</span>
+            <span class="meta-chip">${escapeHtml(f.isGeneratedManifest ? f.manifestDiff?.kind || 'manifest' : f.matchMethod)}</span>
             <span class="stat-add">+${f.addedLines}</span>
             <span class="stat-del">-${f.removedLines}</span>
           </span>
@@ -657,7 +838,7 @@ function generateHtmlReport(diffReport) {
             `<tr class="line-add"><td class="ln"></td><td class="ln">${i + 1}</td><td class="code"><span class="sign">+</span>${escapeHtml(line)}</td></tr>`
         )
         .join('');
-      return `<details class="file-card" data-kind="added" data-search="${searchBlob}">
+      return `<details class="file-card" data-kind="added" data-search="${searchBlob}" open>
         <summary>
           <span class="file-left">
             <span class="status-dot dot-add">A</span>
@@ -726,12 +907,16 @@ function generateHtmlReport(diffReport) {
     --mod: #fbbf24;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.6 system-ui, 'Segoe UI', 'Noto Sans Thai', sans-serif; }
-  .wrap { max-width: 1320px; margin: 0 auto; padding: 24px 20px 64px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.65 system-ui, 'Segoe UI', 'Noto Sans Thai', sans-serif; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }
+  .top-nav { margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .back-link { color: #93c5fd; text-decoration: none; font-weight: 600; font-size: 13.5px; background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; }
+  .back-link:hover { border-color: var(--accent); }
   header.hero { background: linear-gradient(135deg, #151c31, #1e1635); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 18px; }
   .hero-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
   h1 { margin: 8px 0 6px; font-size: 24px; letter-spacing: -0.02em; }
   h2 { margin: 0 0 12px; font-size: 16px; }
+  h3 { margin: 14px 0 8px; font-size: 14px; color: #cbd5e1; }
   .meta-line { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; }
   .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
   .badge-official { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
@@ -744,9 +929,42 @@ function generateHtmlReport(diffReport) {
   .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
   .stat-val { font-size: 22px; font-weight: 800; }
   .stat-lbl { color: var(--muted); font-size: 12px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 18px; }
-  .notes-list, .css-list { margin: 0; padding-left: 20px; }
-  .notes-list li, .css-list li { margin-bottom: 6px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+  .notes-list, .css-list, .dev-comments { margin: 0; padding-left: 20px; }
+  .notes-list li, .css-list li, .dev-comments li { margin-bottom: 6px; }
+  .dev-comments { list-style: none; padding-left: 0; display: grid; gap: 8px; }
+  .dev-comments li { background: rgba(15,23,42,.55); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #dbeafe; }
+  .ai-card { background: linear-gradient(135deg, rgba(30,27,75,.55), rgba(15,23,42,.85)); border-color: rgba(139,92,246,.45); }
+  .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ai-headline { font-size: 18px; font-weight: 800; color: #f8fafc; margin: 0 0 6px; }
+  .ai-tldr { font-size: 13.5px; color: #c4b5fd; margin: 0 0 14px; }
+  .badge-ai { background: rgba(168,85,247,.25); color: #e9d5ff; border: 1px solid rgba(168,85,247,.5); }
+  .cat-grid { display: grid; gap: 12px; margin-top: 10px; }
+  .cat-card { background: rgba(15,23,42,.75); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; border-left: 4px solid var(--accent); }
+  .cat-card.cat-new { border-left-color: #a855f7; }
+  .cat-card.cat-balance { border-left-color: #f59e0b; }
+  .cat-card.cat-qol { border-left-color: #38bdf8; }
+  .cat-card.cat-bugfix { border-left-color: #22c55e; }
+  .cat-card.cat-silent { border-left-color: #f43f5e; background: rgba(136,19,55,.16); }
+  .cat-card.cat-server { border-left-color: #64748b; }
+  .cat-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cat-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .cat-pill.cat-new { background: rgba(168,85,247,.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,.4); }
+  .cat-pill.cat-balance { background: rgba(245,158,11,.2); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }
+  .cat-pill.cat-qol { background: rgba(56,189,248,.18); color: #bae6fd; border: 1px solid rgba(56,189,248,.38); }
+  .cat-pill.cat-bugfix { background: rgba(34,197,94,.18); color: #bbf7d0; border: 1px solid rgba(34,197,94,.38); }
+  .cat-pill.cat-silent { background: rgba(244,63,94,.22); color: #fecdd3; border: 1px solid rgba(244,63,94,.45); }
+  .cat-pill.cat-server { background: rgba(148,163,184,.18); color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); }
+  .cat-files { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cat-files code { font-size: 11px; background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 5px; color: #94a3b8; }
+  .cat-title { margin: 4px 0 8px; font-size: 15.5px; color: #f8fafc; font-weight: 700; }
+  .cat-bullets { margin: 0; padding-left: 20px; color: #dbe4f4; }
+  .cat-bullets li { margin-bottom: 5px; }
+  .hidden-box { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.38); color: #fef3c7; }
+  .hidden-box ul { margin: 6px 0 0; padding-left: 18px; }
+  .watch-card { border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.06); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .watch-chip { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
   .toolbar { position: sticky; top: 0; z-index: 20; background: rgba(11,14,23,.92); backdrop-filter: blur(8px); padding: 12px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
   .toolbar input { flex: 1; min-width: 240px; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 14px; }
   .btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13px; }
@@ -761,6 +979,7 @@ function generateHtmlReport(diffReport) {
   .dot-add { background: rgba(34,197,94,.22); color: #86efac; }
   .dot-rem { background: rgba(239,68,68,.22); color: #fca5a5; }
   .tag { background: rgba(168,85,247,.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,.35); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+  .tag-manifest { background: rgba(148,163,184,.16); color: #94a3b8; border-color: rgba(148,163,184,.3); }
   .meta-chip { background: rgba(148,163,184,.12); color: var(--muted); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; }
   .stat-add { color: var(--add-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
   .stat-del { color: var(--del-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
@@ -777,16 +996,6 @@ function generateHtmlReport(diffReport) {
   tr.line-ctx { color: #94a3b8; }
   .empty-note { padding: 14px 16px; color: var(--muted); font-style: italic; }
   .hidden { display: none !important; }
-  h3 { margin: 14px 0 8px; font-size: 14px; color: #cbd5e1; }
-  .ai-card { background: linear-gradient(135deg, rgba(88,28,135,.28), rgba(30,58,138,.26)); border-color: rgba(168,85,247,.45); }
-  .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .ai-headline { font-size: 16px; font-weight: 700; color: #f5f3ff; margin: 0 0 10px; }
-  .badge-ai { background: rgba(168,85,247,.25); color: #e9d5ff; border: 1px solid rgba(168,85,247,.5); }
-  .hidden-box { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.35); color: #fef3c7; }
-  .hidden-box ul { margin: 6px 0 0; padding-left: 18px; }
-  .watch-card { border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.06); }
-  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .watch-chip { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
   .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
   .asset-tile { display: flex; flex-direction: column; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-decoration: none; color: var(--text); }
   .asset-tile:hover { border-color: var(--accent); }
@@ -801,6 +1010,11 @@ function generateHtmlReport(diffReport) {
 </head>
 <body>
 <div class="wrap">
+  <nav class="top-nav">
+    <a class="back-link" href="./index.html">← กลับหน้า Timeline รวมอัปเดต</a>
+    <span class="meta-chip">Night Camp Patch Detector v3.0</span>
+  </nav>
+
   <header class="hero">
     <div class="hero-top">
       <div>${kindBadge} ${forceBadge}</div>
@@ -832,16 +1046,17 @@ function generateHtmlReport(diffReport) {
   <div class="toolbar">
     <input id="q" type="search" placeholder="ค้นหาชื่อไฟล์, ระบบ (เช่น skill, boss, drop, pet, market)..." autocomplete="off">
     <button class="btn active" data-filter="all">ทั้งหมด (${s.modifiedScripts + s.addedScripts + s.removedScripts})</button>
-    <button class="btn" data-filter="modified">แก้ไข (${s.modifiedScripts})</button>
+    <button class="btn" data-filter="modified">แก้ไขโค้ด</button>
     <button class="btn" data-filter="added">เพิ่มใหม่ (${s.addedScripts})</button>
     <button class="btn" data-filter="removed">ลบออก (${s.removedScripts})</button>
+    <button class="btn" data-filter="manifest">Asset Manifest</button>
     <button class="btn" id="btnExpand">ขยายทั้งหมด</button>
     <button class="btn" id="btnCollapse">พับทั้งหมด</button>
   </div>
 
   <main id="files">
-    ${modifiedCards}
     ${addedCards}
+    ${modifiedCards}
     ${removedCards}
     ${s.modifiedScripts + s.addedScripts + s.removedScripts === 0 ? '<div class="card empty-note">ไม่มีความเปลี่ยนแปลงในไฟล์ /cas/*.js ระหว่าง 2 Build นี้</div>' : ''}
   </main>
@@ -894,7 +1109,6 @@ function isValidDiscordWebhook(url) {
 function sanitizeDiscordPing(rawPing) {
   const s = String(rawPing || '').trim();
   if (!s) return '';
-  // Allow only valid Discord mention tokens (@everyone, @here, <@&roleId>, <@userId>)
   const tokens = s.match(/(@everyone|@here|<@&\d{15,22}>|<@!?\d{15,22}>)/g);
   return tokens ? tokens.join(' ') : '';
 }
@@ -907,94 +1121,124 @@ function buildDiscordPatchPayload(diffReport, options = {}) {
     ? `🚨 Night Camp Patch v${diffReport.to.version} (${diffReport.to.build})`
     : `🔎 Night Camp Silent Hotfix (${diffReport.to.build})`;
 
-  // Smart Role Ping: Official/Force pings DISCORD_PING_OFFICIAL, Silent stays quiet unless DISCORD_PING_SILENT set
-  const rawPing = isOfficial || diffReport.to.force
-    ? options.pingOfficial ?? process.env.DISCORD_PING_OFFICIAL ?? ''
-    : options.pingSilent ?? process.env.DISCORD_PING_SILENT ?? '';
+  const rawPing =
+    isOfficial || diffReport.to.force
+      ? options.pingOfficial ?? process.env.DISCORD_PING_OFFICIAL ?? ''
+      : options.pingSilent ?? process.env.DISCORD_PING_SILENT ?? '';
   const pingPrefix = sanitizeDiscordPing(rawPing);
   const contentParts = [];
   if (pingPrefix) contentParts.push(pingPrefix);
   if (hasWatchlist) {
-    contentParts.push(`⭐ **Watchlist Match:** ${diffReport.watchlistMatches.map((w) => `\`${w.keyword}\``).join(', ')}`);
-  }
-
-  const descParts = [];
-  if (diffReport.aiSummary && diffReport.aiSummary.ok) {
-    const ai = diffReport.aiSummary;
-    descParts.push(`**🤖 AI สรุป:** ${ai.headline}`);
-    if (ai.gamerSummary && ai.gamerSummary.length > 0) {
-      descParts.push(ai.gamerSummary.slice(0, 5).map((x) => `• ${x}`).join('\n'));
-    }
-    if (ai.hiddenChanges && ai.hiddenChanges.length > 0) {
-      descParts.push(`\n**🕵️ แอบแก้ลับในโค้ด:**\n${ai.hiddenChanges.slice(0, 4).map((x) => `• ${x}`).join('\n')}`);
-    }
-  } else if (diffReport.to.notes && diffReport.to.notes.length > 0) {
-    descParts.push(
-      diffReport.to.notes
-        .slice(0, 7)
-        .map((n) => `• ${n}`)
-        .join('\n')
+    contentParts.push(
+      `⭐ **Watchlist Match:** ${diffReport.watchlistMatches.map((w) => `\`${w.keyword}\``).join(', ')}`
     );
   }
 
+  const ai = diffReport.aiSummary && diffReport.aiSummary.ok ? diffReport.aiSummary : null;
+  const descParts = [];
+
+  if (ai) {
+    descParts.push(`**${ai.headline}**`);
+    if (ai.tldr) descParts.push(`_${ai.tldr}_`);
+    if (!ai.categories || ai.categories.length === 0) {
+      if (ai.gamerSummary && ai.gamerSummary.length > 0) {
+        descParts.push('');
+        descParts.push(ai.gamerSummary.slice(0, 6).map((x) => `• ${x}`).join('\n'));
+      }
+    }
+  } else if (diffReport.to.notes && diffReport.to.notes.length > 0) {
+    descParts.push(diffReport.to.notes.slice(0, 8).map((n) => `• ${n}`).join('\n'));
+  }
+
   const linkLines = [];
-  if (diffReport.to.newsUrl) {
-    linkLines.push(`📰 [ประกาศแพตช์ฉบับเต็ม](${diffReport.to.newsUrl})`);
+  if (options.htmlReportUrl && safeHttpUrl(options.htmlReportUrl)) {
+    linkLines.push(`🌐 [เปิด Visual Diff](${options.htmlReportUrl})`);
+    const indexUrl = options.htmlReportUrl.replace(/\/[^/]+$/, '/');
+    if (safeHttpUrl(indexUrl)) {
+      linkLines.push(`📅 [Timeline รวม](${indexUrl})`);
+    }
+  }
+  if (diffReport.to.newsUrl && safeHttpUrl(diffReport.to.newsUrl)) {
+    linkLines.push(`📰 [ข่าวทางการ](${diffReport.to.newsUrl})`);
   }
   if (options.reportUrl && safeHttpUrl(options.reportUrl)) {
-    linkLines.push(`🔍 [Deep Code Diff](${options.reportUrl})`);
-  }
-  if (options.htmlReportUrl && safeHttpUrl(options.htmlReportUrl)) {
-    linkLines.push(`🌐 [เปิด Visual HTML Diff](${options.htmlReportUrl})`);
+    linkLines.push(`📄 [Markdown](${options.reportUrl})`);
   }
   if (linkLines.length > 0) {
     descParts.push(`\n${linkLines.join('  •  ')}`);
   }
 
-  const fields = [
-    {
-      name: 'Build Transition',
-      value: `\`${diffReport.from.build}\` → \`${diffReport.to.build}\``,
-      inline: true
-    },
-    {
-      name: 'Force Reload',
-      value: diffReport.to.force ? 'Yes ⚠️' : 'No',
-      inline: true
-    },
-    {
-      name: 'Deep Code Diff',
-      value: `แก้ไข ${s.modifiedScripts} | เพิ่ม +${s.addedScripts} | ลบ -${s.removedScripts} (+${s.totalAddedLines}/-${s.totalRemovedLines} บรรทัด)`,
-      inline: false
-    }
-  ];
+  const primaryFields = [];
 
-  // Datamine Radar field (numeric tweaks + new sprites/entities)
+  // Put categorized AI sections cleanly into Discord fields (up to 6 main categories)
+  const overflowFields = [];
+  if (ai && Array.isArray(ai.categories) && ai.categories.length > 0) {
+    for (const cat of ai.categories.slice(0, 9)) {
+      const meta = getCategoryMeta(cat.type);
+      const val = (cat.bullets || [])
+        .slice(0, 5)
+        .map((b) => `• ${b}`)
+        .join('\n')
+        .slice(0, 980);
+      const field = {
+        name: `${cat.title} (${meta.short})`.slice(0, 240),
+        value: val || '-',
+        inline: false
+      };
+      if (primaryFields.length < 5) primaryFields.push(field);
+      else overflowFields.push(field);
+    }
+  }
+
+  if (ai && ai.hiddenChanges && ai.hiddenChanges.length > 0) {
+    const hiddenField = {
+      name: '🕵️ แอบแก้ลับในโค้ด (ไม่ได้เขียนในประกาศ)',
+      value: ai.hiddenChanges
+        .slice(0, 6)
+        .map((h) => `• ${h}`)
+        .join('\n')
+        .slice(0, 980),
+      inline: false
+    };
+    if (primaryFields.length < 6) primaryFields.push(hiddenField);
+    else overflowFields.push(hiddenField);
+  }
+
+  // Datamine & Numeric Tweaks field
   const dm = diffReport.datamine;
   if (dm && dm.totalFindings > 0) {
     const dmLines = [];
-    if (dm.newImages.length > 0) {
-      dmLines.push(`🖼️ รูปภาพ/สไปรต์ใหม่: **${dm.newImages.length}** ไฟล์ (${dm.newImages.slice(0, 3).map((x) => `\`${x.path}\``).join(', ')})`);
-    }
     if (dm.numericTweaks.length > 0) {
-      dm.numericTweaks.slice(0, 4).forEach((t) => {
+      dm.numericTweaks.slice(0, 6).forEach((t) => {
         const pct = t.deltaPct !== null ? ` (${t.deltaPct > 0 ? '+' : ''}${t.deltaPct}%)` : '';
-        dmLines.push(`⚖️ \`${t.key}\`: ${t.oldVal} → **${t.newVal}**${pct}`);
+        dmLines.push(`⚖️ \`${t.file}\` · \`${t.key}\`: ${t.oldVal} → **${t.newVal}**${pct}`);
       });
     }
+    if (dm.newImages.length > 0) {
+      dmLines.push(
+        `🖼️ รูปภาพ/สไปรต์ใหม่: **${dm.newImages.length}** ไฟล์ (${dm.newImages
+          .slice(0, 3)
+          .map((x) => `\`${x.path}\``)
+          .join(', ')})`
+      );
+    }
     if (dm.newEntities.length > 0) {
-      dmLines.push(`✨ พบ ID/ชื่อใหม่: ${dm.newEntities.slice(0, 4).map((e) => `\`${e.value}\``).join(', ')}`);
+      dmLines.push(
+        `✨ ID/ชื่อใหม่: ${dm.newEntities
+          .slice(0, 4)
+          .map((e) => `\`${e.value}\``)
+          .join(', ')}`
+      );
     }
     if (dmLines.length > 0) {
-      fields.push({
-        name: '🕵️ Datamine & Spoiler Radar',
-        value: dmLines.join('\n').slice(0, 950),
+      overflowFields.push({
+        name: '🕵️ Datamine & ตัวเลขที่แกะได้จากโค้ด',
+        value: dmLines.join('\n').slice(0, 980),
         inline: false
       });
     }
   }
 
-  // Server & In-Game Announcement Monitor field
   const sm = diffReport.serverMonitor;
   if (sm && (sm.hasServerChanges || sm.hasAnnouncementChanges)) {
     const smLines = [];
@@ -1002,43 +1246,67 @@ function buildDiscordPatchPayload(diffReport, options = {}) {
     (sm.domainChanges || []).slice(0, 3).forEach((dc) => smLines.push(`• World Move: \`${dc.from}\` → \`${dc.to}\``));
     (sm.announcementFiles || []).slice(0, 4).forEach((af) => smLines.push(`• Banner/Event: \`${af.label}\` (+${af.addedLines}/-${af.removedLines})`));
     if (smLines.length > 0) {
-      fields.push({
+      overflowFields.push({
         name: '📡 Server & In-Game Announcements',
-        value: smLines.join('\n').slice(0, 950),
+        value: smLines.join('\n').slice(0, 980),
         inline: false
       });
     }
   }
 
-  const changedPreview = diffReport.modifiedFiles
-    .slice(0, 10)
-    .map((f) => `• \`${f.label}\` (+${f.addedLines}/-${f.removedLines})`)
-    .join('\n');
+  const gameplayModified = (diffReport.modifiedFiles || []).filter((f) => !f.isGeneratedManifest);
+  const changedPreview = [
+    ...(diffReport.addedFiles || []).slice(0, 4).map((f) => `• 🆕 \`${f.label}\` (+${f.lineCount})`),
+    ...gameplayModified.slice(0, 8).map((f) => `• ✎ \`${f.label}\` (+${f.addedLines}/-${f.removedLines})`)
+  ].join('\n');
 
+  const metaFields = [
+    {
+      name: 'Build & Code Diff',
+      value: `\`${diffReport.from.build}\` → \`${diffReport.to.build}\` · Force: **${diffReport.to.force ? 'Yes ⚠️' : 'No'}**\nแก้ไข ${s.modifiedScripts} | เพิ่ม +${s.addedScripts} | ลบ -${s.removedScripts} (+${s.totalAddedLines}/-${s.totalRemovedLines} บรรทัด)`,
+      inline: false
+    }
+  ];
   if (changedPreview) {
-    fields.push({
-      name: 'ไฟล์โค้ดที่มีการเปลี่ยนแปลง',
+    metaFields.push({
+      name: 'ไฟล์โค้ดหลักที่เปลี่ยน',
       value: changedPreview.slice(0, 950),
       inline: false
     });
   }
 
   const embedColor = hasWatchlist ? 0xa855f7 : isOfficial ? 0xef4444 : 0xf59e0b;
-  const embed = {
+  const embeds = [];
+
+  const mainEmbed = {
     title: title.slice(0, 250),
-    description: descParts.join('\n').slice(0, 3200) || 'ตรวจพบการเปลี่ยนแปลงไฟล์เกมบน play.nightcamp.app',
+    description: descParts.join('\n').slice(0, 3600) || 'ตรวจพบการเปลี่ยนแปลงไฟล์เกมบน play.nightcamp.app',
     color: embedColor,
-    fields: fields.slice(0, 8),
+    fields: primaryFields.length > 0 ? primaryFields : metaFields,
     timestamp: diffReport.to.date || new Date().toISOString(),
-    footer: { text: 'Night Camp Patch Detector v2.0 · Deep Diff + AI + Datamine' }
+    footer: {
+      text: `Night Camp Patch Detector v3.0 · ${ai ? `AI: ${ai.model} (${ai.impactLevel.toUpperCase()})` : 'Deep Diff + Datamine'}`
+    }
   };
 
-  // Attach first new image asset as thumbnail if available
   if (dm && dm.newImages && dm.newImages.length > 0 && safeHttpUrl(dm.newImages[0].url)) {
-    embed.thumbnail = { url: dm.newImages[0].url };
+    mainEmbed.thumbnail = { url: dm.newImages[0].url };
+  }
+  embeds.push(mainEmbed);
+
+  // Add compact second embed for extra categories / datamine / technical metadata if primary had categories
+  if (primaryFields.length > 0) {
+    const secondFields = [...overflowFields, ...metaFields].slice(0, 6);
+    if (secondFields.length > 0) {
+      embeds.push({
+        color: 0x3b82f6,
+        fields: secondFields,
+        footer: { text: `Night Camp Deep Diff Details · ${diffReport.to.build}` }
+      });
+    }
   }
 
-  const payload = { embeds: [embed] };
+  const payload = { embeds };
   if (contentParts.length > 0) {
     payload.content = contentParts.join(' · ').slice(0, 1800);
   }
@@ -1073,7 +1341,7 @@ async function sendDiscordNewsWebhook(webhookUrl, newsArticles, state = {}) {
       }
     ],
     timestamp: new Date().toISOString(),
-    footer: { text: 'Night Camp Patch Detector v2.0' }
+    footer: { text: 'Night Camp Patch Detector v3.0' }
   };
 
   await postDiscordPayload(webhookUrl, { embeds: [embed] });
@@ -1083,14 +1351,14 @@ async function sendDiscordTestWebhook(webhookUrl, state = {}) {
   if (!isValidDiscordWebhook(webhookUrl)) {
     throw new Error('Invalid Discord Webhook URL');
   }
-  const aiStatus = process.env.GEMINI_API_KEY ? 'เปิดใช้งาน ✅' : 'ยังไม่ตั้งค่า (ใส่ GEMINI_API_KEY ใน Secrets ได้)';
+  const aiStatus = process.env.GEMINI_API_KEY ? 'เปิดใช้งาน ✅ (v3 Deep Categorized)' : 'ยังไม่ตั้งค่า (ใส่ GEMINI_API_KEY ใน .env ได้)';
   const kwStatus = process.env.DISCORD_WATCH_KEYWORDS ? `\`${process.env.DISCORD_WATCH_KEYWORDS}\`` : 'ไม่ได้ตั้งค่า';
   const pagesStatus = process.env.REPORT_BASE_URL ? `[เปิดใช้งาน ✅](${process.env.REPORT_BASE_URL})` : 'ยังไม่เปิด (ตั้ง REPORT_BASE_URL ได้)';
 
   const embed = {
-    title: '✅ Night Camp Patch Detector v2.0 เชื่อมต่อสำเร็จ!',
+    title: '✅ Night Camp Patch Detector v3.0 เชื่อมต่อสำเร็จ!',
     description:
-      'ระบบเฝ้าแพตช์ 4 ชั้น + Deep Diff + Datamine Radar + Server Monitor พร้อมทำงานแล้วครับ',
+      'ระบบเฝ้าแพตช์ 4 ชั้น + Patience Deep Diff + NC.CAS Asset Diff + Dev Comment & Numeric Dataminer + Daily Timeline พร้อมทำงานแล้วครับ',
     color: 0x22c55e,
     fields: [
       {
@@ -1100,10 +1368,10 @@ async function sendDiscordTestWebhook(webhookUrl, state = {}) {
       },
       { name: '🤖 Gemini AI Analyst', value: aiStatus, inline: true },
       { name: '⭐ Watchlist Keywords', value: kwStatus, inline: true },
-      { name: '🌐 Visual HTML Pages', value: pagesStatus, inline: false }
+      { name: '🌐 Daily Timeline & HTML Diff', value: pagesStatus, inline: false }
     ],
     timestamp: new Date().toISOString(),
-    footer: { text: 'Night Camp Patch Detector v2.0 — Test Notification' }
+    footer: { text: 'Night Camp Patch Detector v3.0 — Test Notification' }
   };
   await postDiscordPayload(webhookUrl, { embeds: [embed] });
 }
@@ -1126,59 +1394,327 @@ async function postDiscordPayload(webhookUrl, body) {
   }
 }
 
-function generateReportsIndexHtml(reports = [], state = {}) {
+function generateReportsIndexHtml(reports = [], state = {}, timeline = []) {
   const htmlFiles = reports.filter((r) => r.name.endsWith('.html') && r.name !== 'index.html');
-  const itemsHtml =
-    htmlFiles.length > 0
-      ? htmlFiles
-          .map((r) => {
-            const label = r.name.replace(/^diff_/, '').replace(/\.html$/, '').replace(/_to_/g, ' → ');
-            const mdName = r.name.replace(/\.html$/, '.md');
-            return `<li class="row">
-              <a class="main-link" href="./${escapeHtml(r.name)}">🔍 ${escapeHtml(label)}</a>
-              <span class="meta">${escapeHtml(formatBytes(r.size))} · <a href="./${escapeHtml(mdName)}">Markdown</a></span>
-            </li>`;
-          })
-          .join('\n')
-      : '<li class="empty">ยังไม่มีรายงาน Patch Diff — รายงานจะปรากฏที่นี่อัตโนมัติทันทีเมื่อเกมออกแพตช์ใหม่หรือ Silent Hotfix</li>';
+  const existingSet = new Set(htmlFiles.map((r) => r.name));
+  const timelineItems = (Array.isArray(timeline) ? timeline : []).filter((t) => t && t.reportFile);
+  const coveredFiles = new Set(timelineItems.map((t) => t.reportFile));
+
+  // Group timeline entries by Bangkok calendar date (newest day first)
+  const dayGroups = new Map();
+  for (const item of timelineItems) {
+    const key = getBangkokDateKey(item.date || item.generatedAt);
+    if (!dayGroups.has(key)) {
+      dayGroups.set(key, {
+        key,
+        label: formatThaiDateOnly(item.date || item.generatedAt),
+        items: []
+      });
+    }
+    dayGroups.get(key).items.push(item);
+  }
+
+  const sortedDays = Array.from(dayGroups.values()).sort((a, b) => b.key.localeCompare(a.key));
+  let isFirstGlobal = true;
+
+  const daysHtml = sortedDays
+    .map((day, dayIdx) => {
+      const cardsHtml = day.items
+        .map((item) => {
+          const isLatest = isFirstGlobal;
+          isFirstGlobal = false;
+          const timePill = formatThaiClockOnly(item.date || item.generatedAt);
+          const isOfficial = item.patchKind === 'official';
+          const kindBadge = isOfficial
+            ? '<span class="pill-badge pill-official">OFFICIAL PATCH</span>'
+            : '<span class="pill-badge pill-silent">SILENT HOTFIX</span>';
+          const latestBadge = isLatest ? '<span class="pill-badge pill-latest">ล่าสุด</span>' : '';
+          const forceBadge = item.force ? '<span class="pill-badge pill-force">FORCE</span>' : '';
+          const watchBadges = (item.watchlist || [])
+            .slice(0, 5)
+            .map((kw) => `<span class="pill-badge pill-watch">⭐ ${escapeHtml(kw)}</span>`)
+            .join('');
+
+          const ai = item.ai;
+          const headline = ai?.headline || `อัปเดต v${item.fromVersion} → v${item.toVersion} (${item.toBuild})`;
+          const tldr = ai?.tldr || '';
+
+          let bodyContent = '';
+          const catTypes = new Set();
+          if (ai && Array.isArray(ai.categories) && ai.categories.length > 0) {
+            ai.categories.forEach((c) => catTypes.add(c.type || 'qol'));
+            bodyContent = renderCategoryCardsHtml(ai.categories);
+          } else if (ai && Array.isArray(ai.gamerSummary) && ai.gamerSummary.length > 0) {
+            bodyContent = `<ul class="cat-bullets">${ai.gamerSummary.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`;
+          } else if (item.notes && item.notes.length > 0) {
+            bodyContent = `<ul class="cat-bullets">${item.notes.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`;
+          }
+
+          if (ai?.hiddenChanges && ai.hiddenChanges.length > 0) {
+            catTypes.add('silent');
+          }
+          if (item.watchlist && item.watchlist.length > 0) {
+            catTypes.add('watchlist');
+          }
+
+          const hiddenHtml =
+            ai?.hiddenChanges && ai.hiddenChanges.length > 0
+              ? `<div class="hidden-mini"><strong>🕵️ แอบแก้ลับในโค้ด:</strong><ul>${ai.hiddenChanges
+                  .slice(0, 4)
+                  .map((h) => `<li>${escapeHtml(h)}</li>`)
+                  .join('')}</ul></div>`
+              : '';
+
+          const tweaksHtml =
+            item.numericTweaks && item.numericTweaks.length > 0
+              ? `<div class="tweak-strip">${item.numericTweaks
+                  .slice(0, 6)
+                  .map((t) => {
+                    const pct = t.deltaPct !== null ? ` (${t.deltaPct > 0 ? '+' : ''}${t.deltaPct}%)` : '';
+                    return `<span class="tweak-chip">⚖️ <code>${escapeHtml(t.key)}</code>: ${escapeHtml(t.oldVal)} → <strong>${escapeHtml(t.newVal)}</strong>${escapeHtml(pct)}</span>`;
+                  })
+                  .join('')}</div>`
+              : '';
+
+          const safeNews = safeHttpUrl(item.newsUrl);
+          const s = item.summary || {};
+          const searchText = escapeHtml(
+            [
+              headline,
+              tldr,
+              item.toVersion,
+              item.toBuild,
+              ...(item.watchlist || []),
+              ...(item.notes || []),
+              ...(ai?.categories || []).flatMap((c) => [c.title, ...(c.bullets || []), ...(c.files || [])]),
+              ...(ai?.hiddenChanges || [])
+            ]
+              .filter(Boolean)
+              .join(' ')
+              .toLowerCase()
+          );
+
+          return `<article class="update-card" data-cats="${escapeHtml(Array.from(catTypes).join(' '))}" data-search="${searchText}">
+            <div class="update-top">
+              <div class="update-pills">
+                <span class="time-pill">${escapeHtml(timePill)}</span>
+                <span class="ver-pill">v${escapeHtml(item.fromVersion)} → v${escapeHtml(item.toVersion)}</span>
+                ${kindBadge}
+                ${forceBadge}
+                ${latestBadge}
+                ${watchBadges}
+              </div>
+              <span class="build-code">${escapeHtml(item.toBuild)}</span>
+            </div>
+            <h3 class="update-headline">${escapeHtml(headline)}</h3>
+            ${tldr ? `<p class="update-tldr">${escapeHtml(tldr)}</p>` : ''}
+            ${bodyContent}
+            ${hiddenHtml}
+            ${tweaksHtml}
+            <div class="update-footer">
+              <div class="update-stats">
+                JS แก้ไข <strong>${s.modifiedScripts || 0}</strong> · เพิ่ม <strong>+${s.addedScripts || 0}</strong> · โค้ด <span class="stat-add">+${s.totalAddedLines || 0}</span>/<span class="stat-del">-${s.totalRemovedLines || 0}</span>
+              </div>
+              <div class="update-actions">
+                ${existingSet.has(item.reportFile) ? `<a class="act-btn act-primary" href="./${escapeHtml(item.reportFile)}">🔍 เปิด Visual Code Diff</a>` : ''}
+                ${item.mdFile ? `<a class="act-btn" href="./${escapeHtml(item.mdFile)}">📄 Markdown</a>` : ''}
+                ${safeNews ? `<a class="act-btn" href="${escapeHtml(safeNews)}" target="_blank" rel="noopener noreferrer">📰 ข่าวทางการ ↗</a>` : ''}
+              </div>
+            </div>
+          </article>`;
+        })
+        .join('\n');
+
+      return `<section class="day-group" data-day="${escapeHtml(day.key)}">
+        <div class="day-header">
+          <span class="day-date-pill">${escapeHtml(day.label)}</span>
+          <span class="day-count">${day.items.length} อัปเดต</span>
+        </div>
+        <details class="day-details" ${dayIdx < 4 ? 'open' : ''}>
+          <summary class="day-toggle">ดูรายละเอียดทั้ง ${day.items.length} อัปเดตของวันที่ ${escapeHtml(day.label)}</summary>
+          <div class="day-cards">${cardsHtml}</div>
+        </details>
+      </section>`;
+    })
+    .join('\n');
+
+  const uncoveredHtmlFiles = htmlFiles.filter((r) => !coveredFiles.has(r.name));
+  const legacyListHtml =
+    uncoveredHtmlFiles.length > 0
+      ? `<section class="legacy-section">
+          <h2>📁 รายงาน Diff เพิ่มเติมในคลัง (${uncoveredHtmlFiles.length})</h2>
+          <ul class="legacy-list">${uncoveredHtmlFiles
+            .map((r) => {
+              const label = r.name.replace(/^diff_/, '').replace(/\.html$/, '').replace(/_to_/g, ' → ');
+              const mdName = r.name.replace(/\.html$/, '.md');
+              return `<li class="legacy-row">
+                <a class="main-link" href="./${escapeHtml(r.name)}">🔍 ${escapeHtml(label)}</a>
+                <span class="meta">${escapeHtml(formatBytes(r.size))} · <a href="./${escapeHtml(mdName)}">Markdown</a></span>
+              </li>`;
+            })
+            .join('\n')}</ul>
+        </section>`
+      : '';
+
+  const emptyStateHtml =
+    sortedDays.length === 0 && uncoveredHtmlFiles.length === 0
+      ? '<div class="empty-box">ยังไม่มีรายงาน Patch Diff — รายงานจะปรากฏที่นี่อัตโนมัติทันทีเมื่อเกมออกแพตช์ใหม่หรือ Silent Hotfix</div>'
+      : '';
 
   return `<!doctype html>
 <html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Night Camp Patch Diff Archive</title>
+<title>Night Camp Patch Timeline & Deep Diff Archive</title>
 <style>
-  body{margin:0;background:#0b0e17;color:#e6ecf8;font:15px/1.6 system-ui,'Segoe UI','Noto Sans Thai',sans-serif}
-  .wrap{max-width:920px;margin:0 auto;padding:32px 20px}
-  .hero{background:linear-gradient(135deg,#151c31,#1e1635);border:1px solid #28324a;border-radius:16px;padding:24px 26px;margin-bottom:20px}
-  h1{margin:0 0 8px;font-size:25px}
-  .sub{color:#94a3b8;font-size:13.5px;margin-bottom:14px}
-  .quick-links{display:flex;flex-wrap:wrap;gap:10px}
-  .pill{display:inline-block;background:#1e293b;border:1px solid #334155;color:#dbeafe;text-decoration:none;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600}
-  .pill:hover{border-color:#7c9cff}
-  ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
-  .row{background:#131826;border:1px solid #28324a;border-radius:12px;padding:15px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
-  .row:hover{border-color:#475569}
-  .main-link{color:#93c5fd;text-decoration:none;font-weight:700;font-family:ui-monospace,Consolas,monospace}
-  .main-link:hover{text-decoration:underline}
-  .meta{color:#8f9bb8;font-size:13px}
-  .meta a{color:#cbd5e1}
-  .empty{background:#131826;border:1px dashed #28324a;border-radius:12px;padding:28px;color:#8f9bb8;text-align:center}
+  :root {
+    --bg: #0b0e17; --surface: #131826; --surface2: #1a2134; --border: #28324a;
+    --text: #e6ecf8; --muted: #8f9bb8; --accent: #7c9cff;
+    --add-fg: #6ee7b7; --del-fg: #fca5a5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14.5px/1.65 system-ui, 'Segoe UI', 'Noto Sans Thai', sans-serif; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 28px 18px 64px; }
+  .hero { background: linear-gradient(135deg, #151c31, #22163b); border: 1px solid var(--border); border-radius: 18px; padding: 24px 26px; margin-bottom: 18px; }
+  h1 { margin: 0 0 6px; font-size: 25px; letter-spacing: -0.02em; }
+  .sub { color: #94a3b8; font-size: 13.5px; margin-bottom: 14px; }
+  .quick-links { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pill { display: inline-block; background: #1e293b; border: 1px solid #334155; color: #dbeafe; text-decoration: none; padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+  .pill:hover { border-color: var(--accent); }
+  .filter-bar { position: sticky; top: 0; z-index: 20; background: rgba(11,14,23,.93); backdrop-filter: blur(8px); padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .filter-bar input { width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 11px; font-size: 14px; }
+  .filter-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fbtn { background: var(--surface2); border: 1px solid var(--border); color: #cbd5e1; padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 12.5px; font-weight: 600; }
+  .fbtn.active { border-color: var(--accent); background: rgba(124,156,255,.2); color: #fff; }
+  .day-group { margin-bottom: 26px; }
+  .day-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed #334155; }
+  .day-date-pill { display: inline-block; padding: 4px 14px; border-radius: 999px; border: 1px dashed rgba(251,191,36,.55); background: rgba(251,191,36,.1); color: #fde68a; font-weight: 700; font-size: 13.5px; }
+  .day-count { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .day-toggle { cursor: pointer; color: #cbd5e1; font-weight: 600; font-size: 14px; margin-bottom: 12px; user-select: none; }
+  .day-cards { display: grid; gap: 16px; }
+  .update-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+  .update-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .update-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .time-pill { padding: 3px 10px; border-radius: 999px; border: 1px dashed #475569; background: rgba(255,255,255,.04); color: #e2e8f0; font-size: 12px; font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .ver-pill { padding: 3px 10px; border-radius: 999px; background: rgba(59,130,246,.16); border: 1px solid rgba(59,130,246,.38); color: #bfdbfe; font-size: 12px; font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .pill-badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .pill-official { background: rgba(239,68,68,.18); color: #fca5a5; border: 1px solid rgba(239,68,68,.38); }
+  .pill-silent { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.38); }
+  .pill-latest { background: #1d4ed8; color: #fff; }
+  .pill-force { background: rgba(244,63,94,.22); color: #fda4af; }
+  .pill-watch { background: rgba(168,85,247,.22); color: #e9d5ff; border: 1px solid rgba(168,85,247,.42); }
+  .build-code { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); }
+  .update-headline { margin: 0 0 6px; font-size: 18px; color: #f8fafc; font-weight: 800; }
+  .update-tldr { margin: 0 0 12px; font-size: 13.5px; color: #c4b5fd; }
+  .cat-grid { display: grid; gap: 10px; margin-top: 8px; }
+  .cat-card { background: rgba(15,23,42,.72); border: 1px solid var(--border); border-radius: 12px; padding: 12px 15px; border-left: 4px solid var(--accent); }
+  .cat-card.cat-new { border-left-color: #a855f7; }
+  .cat-card.cat-balance { border-left-color: #f59e0b; }
+  .cat-card.cat-qol { border-left-color: #38bdf8; }
+  .cat-card.cat-bugfix { border-left-color: #22c55e; }
+  .cat-card.cat-silent { border-left-color: #f43f5e; background: rgba(136,19,55,.15); }
+  .cat-card.cat-server { border-left-color: #64748b; }
+  .cat-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .cat-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .cat-pill.cat-new { background: rgba(168,85,247,.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,.4); }
+  .cat-pill.cat-balance { background: rgba(245,158,11,.2); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }
+  .cat-pill.cat-qol { background: rgba(56,189,248,.18); color: #bae6fd; border: 1px solid rgba(56,189,248,.38); }
+  .cat-pill.cat-bugfix { background: rgba(34,197,94,.18); color: #bbf7d0; border: 1px solid rgba(34,197,94,.38); }
+  .cat-pill.cat-silent { background: rgba(244,63,94,.22); color: #fecdd3; border: 1px solid rgba(244,63,94,.45); }
+  .cat-pill.cat-server { background: rgba(148,163,184,.18); color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); }
+  .cat-files { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cat-files code { font-size: 11px; background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 5px; color: #94a3b8; }
+  .cat-title { margin: 3px 0 6px; font-size: 15px; color: #f8fafc; font-weight: 700; }
+  .cat-bullets { margin: 0; padding-left: 19px; color: #dbe4f4; font-size: 13.8px; }
+  .cat-bullets li { margin-bottom: 4px; }
+  .hidden-mini { margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.35); color: #fef3c7; font-size: 13px; }
+  .hidden-mini ul { margin: 4px 0 0; padding-left: 18px; }
+  .tweak-strip { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tweak-chip { background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.3); color: #fde68a; padding: 3px 9px; border-radius: 8px; font-size: 12px; }
+  .tweak-chip code { color: #fef9c3; }
+  .update-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .update-stats { color: var(--muted); font-size: 12.5px; }
+  .stat-add { color: var(--add-fg); font-weight: 700; }
+  .stat-del { color: var(--del-fg); font-weight: 700; }
+  .update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .act-btn { display: inline-block; padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; text-decoration: none; background: var(--surface2); border: 1px solid var(--border); color: #e2e8f0; }
+  .act-btn:hover { border-color: var(--accent); }
+  .act-primary { background: rgba(124,156,255,.18); border-color: rgba(124,156,255,.5); color: #dbeafe; }
+  .legacy-section { margin-top: 32px; }
+  .legacy-section h2 { font-size: 16px; color: var(--muted); margin-bottom: 10px; }
+  .legacy-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .legacy-row { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .main-link { color: #93c5fd; text-decoration: none; font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  .meta a { color: #cbd5e1; }
+  .empty-box { background: var(--surface); border: 1px dashed var(--border); border-radius: 14px; padding: 32px; color: var(--muted); text-align: center; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="hero">
-    <h1>🏕️ Night Camp Patch Diff Archive (v2.0)</h1>
-    <div class="sub">เวอร์ชันล่าสุดที่ตรวจพบ: <strong>v${escapeHtml(state.latestVersion || '-')}</strong> (<code>${escapeHtml(state.latestBuild || '-')}</code>) · ตรวจล่าสุด ${escapeHtml(formatThaiTime(state.lastCheckedAt))}</div>
+    <h1>🏕️ Night Camp — บันทึกอัปเดตและแกะแพตช์เจาะลึก (v3.0)</h1>
+    <div class="sub">เวอร์ชันล่าสุด: <strong>v${escapeHtml(state.latestVersion || '-')}</strong> (<code>${escapeHtml(state.latestBuild || '-')}</code>) · ตรวจล่าสุด ${escapeHtml(formatThaiTime(state.lastCheckedAt))} · รวม ${timelineItems.length} อัปเดตใน Timeline</div>
     <div class="quick-links">
       <a class="pill" href="https://play.nightcamp.app/" target="_blank" rel="noopener noreferrer">🎮 เข้าเกม Night Camp</a>
       <a class="pill" href="https://nightcamp.app/news" target="_blank" rel="noopener noreferrer">📰 ข่าวแพตช์ทางการ</a>
     </div>
   </header>
-  <ul>${itemsHtml}</ul>
+
+  <div class="filter-bar">
+    <input id="q" type="search" placeholder="ค้นหาอัปเดต เช่น บอส, นินจา, แอส, AUTO, ตลาดกลาง, รูน, สัตว์เลี้ยง..." autocomplete="off">
+    <div class="filter-chips">
+      <button class="fbtn active" data-cat="all">ทั้งหมด</button>
+      <button class="fbtn" data-cat="new">✨ ระบบใหม่</button>
+      <button class="fbtn" data-cat="balance">⚖️ ปรับสมดุล</button>
+      <button class="fbtn" data-cat="qol">🛠️ QoL</button>
+      <button class="fbtn" data-cat="bugfix">🐛 แก้บั๊ก</button>
+      <button class="fbtn" data-cat="silent">🕵️ แอบแก้ลับ</button>
+      <button class="fbtn" data-cat="watchlist">⭐ Watchlist</button>
+    </div>
+  </div>
+
+  <main id="timeline">
+    ${daysHtml}
+    ${emptyStateHtml}
+  </main>
+
+  ${legacyListHtml}
 </div>
+<script>
+(() => {
+  const input = document.getElementById('q');
+  const btns = Array.from(document.querySelectorAll('.fbtn'));
+  const cards = Array.from(document.querySelectorAll('.update-card'));
+  const days = Array.from(document.querySelectorAll('.day-group'));
+  let activeCat = 'all';
+
+  function applyFilter() {
+    const q = (input.value || '').trim().toLowerCase();
+    for (const card of cards) {
+      const cats = (card.dataset.cats || '').split(/\s+/).filter(Boolean);
+      const catOk = activeCat === 'all' || cats.includes(activeCat);
+      const textOk = !q || (card.dataset.search || '').includes(q);
+      card.classList.toggle('hidden', !(catOk && textOk));
+    }
+    for (const day of days) {
+      const visible = day.querySelectorAll('.update-card:not(.hidden)').length;
+      day.classList.toggle('hidden', visible === 0);
+    }
+  }
+
+  input.addEventListener('input', applyFilter);
+  for (const btn of btns) {
+    btn.addEventListener('click', () => {
+      activeCat = btn.dataset.cat;
+      btns.forEach((b) => b.classList.toggle('active', b === btn));
+      applyFilter();
+    });
+  }
+})();
+</script>
 </body>
 </html>
 `;
@@ -1186,10 +1722,15 @@ function generateReportsIndexHtml(reports = [], state = {}) {
 
 module.exports = {
   C,
+  CATEGORY_META,
+  getCategoryMeta,
   escapeHtml,
   safeHttpUrl,
   formatThaiTime,
+  formatThaiDateOnly,
+  formatThaiClockOnly,
   formatBytes,
+  buildTimelineEntry,
   printDiffConsole,
   generateMarkdownReport,
   generateHtmlReport,

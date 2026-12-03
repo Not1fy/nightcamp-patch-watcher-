@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Camp Patch Diff — v0.3.147 → v0.3.148</title>
+<style>
+  :root {
+    --bg: #0b0e17; --surface: #131826; --surface2: #1a2134; --border: #28324a;
+    --text: #e6ecf8; --muted: #8f9bb8; --accent: #7c9cff;
+    --add-bg: rgba(34, 197, 94, 0.14); --add-fg: #6ee7b7;
+    --del-bg: rgba(239, 68, 68, 0.16); --del-fg: #fca5a5;
+    --mod: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.65 system-ui, 'Segoe UI', 'Noto Sans Thai', sans-serif; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }
+  .top-nav { margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .back-link { color: #93c5fd; text-decoration: none; font-weight: 600; font-size: 13.5px; background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; }
+  .back-link:hover { border-color: var(--accent); }
+  header.hero { background: linear-gradient(135deg, #151c31, #1e1635); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 18px; }
+  .hero-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  h1 { margin: 8px 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  h3 { margin: 14px 0 8px; font-size: 14px; color: #cbd5e1; }
+  .meta-line { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+  .badge-official { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+  .badge-silent { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); }
+  .badge-neutral { background: rgba(148,163,184,.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,.3); }
+  .badge-force { background: rgba(244,63,94,.22); color: #fda4af; }
+  .badge-soft { background: rgba(34,197,94,.16); color: #86efac; }
+  .news-btn { display: inline-block; background: var(--accent); color: #091020; text-decoration: none; font-weight: 700; padding: 8px 14px; border-radius: 10px; font-size: 13px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stat-val { font-size: 22px; font-weight: 800; }
+  .stat-lbl { color: var(--muted); font-size: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+  .notes-list, .css-list, .dev-comments { margin: 0; padding-left: 20px; }
+  .notes-list li, .css-list li, .dev-comments li { margin-bottom: 6px; }
+  .dev-comments { list-style: none; padding-left: 0; display: grid; gap: 8px; }
+  .dev-comments li { background: rgba(15,23,42,.55); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #dbeafe; }
+  .ai-card { background: linear-gradient(135deg, rgba(30,27,75,.55), rgba(15,23,42,.85)); border-color: rgba(139,92,246,.45); }
+  .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ai-headline { font-size: 18px; font-weight: 800; color: #f8fafc; margin: 0 0 6px; }
+  .ai-tldr { font-size: 13.5px; color: #c4b5fd; margin: 0 0 14px; }
+  .badge-ai { background: rgba(168,85,247,.25); color: #e9d5ff; border: 1px solid rgba(168,85,247,.5); }
+  .cat-grid { display: grid; gap: 12px; margin-top: 10px; }
+  .cat-card { background: rgba(15,23,42,.75); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; border-left: 4px solid var(--accent); }
+  .cat-card.cat-new { border-left-color: #a855f7; }
+  .cat-card.cat-balance { border-left-color: #f59e0b; }
+  .cat-card.cat-qol { border-left-color: #38bdf8; }
+  .cat-card.cat-bugfix { border-left-color: #22c55e; }
+  .cat-card.cat-silent { border-left-color: #f43f5e; background: rgba(136,19,55,.16); }
+  .cat-card.cat-server { border-left-color: #64748b; }
+  .cat-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cat-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .cat-pill.cat-new { background: rgba(168,85,247,.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,.4); }
+  .cat-pill.cat-balance { background: rgba(245,158,11,.2); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }
+  .cat-pill.cat-qol { background: rgba(56,189,248,.18); color: #bae6fd; border: 1px solid rgba(56,189,248,.38); }
+  .cat-pill.cat-bugfix { background: rgba(34,197,94,.18); color: #bbf7d0; border: 1px solid rgba(34,197,94,.38); }
+  .cat-pill.cat-silent { background: rgba(244,63,94,.22); color: #fecdd3; border: 1px solid rgba(244,63,94,.45); }
+  .cat-pill.cat-server { background: rgba(148,163,184,.18); color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); }
+  .cat-files { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cat-files code { font-size: 11px; background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 5px; color: #94a3b8; }
+  .cat-title { margin: 4px 0 8px; font-size: 15.5px; color: #f8fafc; font-weight: 700; }
+  .cat-bullets { margin: 0; padding-left: 20px; color: #dbe4f4; }
+  .cat-bullets li { margin-bottom: 5px; }
+  .hidden-box { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.38); color: #fef3c7; }
+  .hidden-box ul { margin: 6px 0 0; padding-left: 18px; }
+  .watch-card { border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.06); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .watch-chip { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .toolbar { position: sticky; top: 0; z-index: 20; background: rgba(11,14,23,.92); backdrop-filter: blur(8px); padding: 12px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .toolbar input { flex: 1; min-width: 240px; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 14px; }
+  .btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13px; }
+  .btn.active { border-color: var(--accent); background: rgba(124,156,255,.18); color: #dbe7ff; }
+  .file-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  .file-card > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: var(--surface2); }
+  .file-card > summary::-webkit-details-marker { display: none; }
+  .file-left, .file-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .file-name { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 14px; }
+  .status-dot { display: inline-flex; width: 20px; height: 20px; border-radius: 6px; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+  .dot-mod { background: rgba(251,191,36,.22); color: #fcd34d; }
+  .dot-add { background: rgba(34,197,94,.22); color: #86efac; }
+  .dot-rem { background: rgba(239,68,68,.22); color: #fca5a5; }
+  .tag { background: rgba(168,85,247,.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,.35); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+  .tag-manifest { background: rgba(148,163,184,.16); color: #94a3b8; border-color: rgba(148,163,184,.3); }
+  .meta-chip { background: rgba(148,163,184,.12); color: var(--muted); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; }
+  .stat-add { color: var(--add-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .stat-del { color: var(--del-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .file-desc { padding: 8px 16px 2px; color: #cbd5e1; font-size: 13px; }
+  .hash-bar { padding: 4px 16px 8px; color: var(--muted); font-size: 12px; font-family: ui-monospace, Consolas, monospace; border-bottom: 1px solid var(--border); }
+  .diff-wrap { overflow-x: auto; }
+  table.diff-table { width: 100%; border-collapse: collapse; font: 12.5px/1.5 ui-monospace, Consolas, 'Cascadia Code', monospace; }
+  td.ln { width: 48px; min-width: 48px; text-align: right; padding: 1px 8px; color: #64748b; user-select: none; border-right: 1px solid #1e2638; vertical-align: top; }
+  td.code { padding: 1px 12px; white-space: pre-wrap; word-break: break-word; }
+  .sign { display: inline-block; width: 14px; user-select: none; opacity: 0.85; }
+  tr.hunk-row { background: rgba(124,156,255,.11); color: #a5b4fc; }
+  tr.line-add { background: var(--add-bg); color: var(--add-fg); }
+  tr.line-del { background: var(--del-bg); color: var(--del-fg); }
+  tr.line-ctx { color: #94a3b8; }
+  .empty-note { padding: 14px 16px; color: var(--muted); font-style: italic; }
+  .hidden { display: none !important; }
+  .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .asset-tile { display: flex; flex-direction: column; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-decoration: none; color: var(--text); }
+  .asset-tile:hover { border-color: var(--accent); }
+  .asset-thumb { height: 76px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); border-radius: 8px; overflow: hidden; }
+  .asset-thumb img { max-width: 100%; max-height: 70px; object-fit: contain; image-rendering: pixelated; }
+  .asset-name { font: 11.5px/1.3 ui-monospace, Consolas, monospace; word-break: break-all; color: #dbeafe; }
+  .asset-src { font-size: 11px; color: var(--muted); }
+  table.tweak-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+  table.tweak-table th, table.tweak-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.tweak-table th { color: var(--muted); font-size: 12px; background: var(--surface2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top-nav">
+    <a class="back-link" href="./index.html">← กลับหน้า Timeline รวมอัปเดต</a>
+    <span class="meta-chip">Night Camp Patch Detector v3.0</span>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-top">
+      <div><span class="badge badge-official">OFFICIAL PATCH</span> <span class="badge badge-soft">SOFT UPDATE</span></div>
+      
+    </div>
+    <h1>🏕️ Night Camp Patch Diff: v0.3.147 → v0.3.148</h1>
+    <div class="meta-line">
+      <span>Build: <strong>game-20261128-2255</strong> → <strong>game-20261128-2344</strong></span>
+      <span>วันที่อัปเดต: <strong>28 พ.ย. 2569 23:46:13</strong></span>
+      <span>Server: <code>https://d3r3u4zj8ommjo.cloudfront.net</code></span>
+    </div>
+  </header>
+
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-val" style="color:var(--mod)">0</div><div class="stat-lbl">ไฟล์ JS ที่แก้ไข</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--add-fg)">+0</div><div class="stat-lbl">ไฟล์ JS เพิ่มใหม่</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--del-fg)">-0</div><div class="stat-lbl">ไฟล์ JS ลบออก</div></div>
+    <div class="stat-box"><div class="stat-val"><span class="stat-add">+0</span> / <span class="stat-del">-0</span></div><div class="stat-lbl">บรรทัดโค้ดที่เปลี่ยน</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:#c084fc">0</div><div class="stat-lbl">Datamine Findings</div></div>
+  </div>
+
+  <section class="card ai-card">
+          <div class="ai-head">
+            <h2>🤖 AI เจาะลึกแพตช์ (Deep Code Intelligence)</h2>
+            <span class="badge badge-ai">IMPACT: MEDIUM · gemini-4-hydrogen</span>
+          </div>
+          <p class="ai-headline">Hotfix v0.3.148 แก้ปัญหาเข้าเกมจากหน้าเลือกตัวละครไม่ได้ในบางกรณี (ฝั่งเซิร์ฟเวอร์)</p>
+          <p class="ai-tldr">แพตช์ Hotfix แก้ปัญหาเข้าเกมจากหน้าเลือกตัวละครไม่ได้ในบางกรณี โดยไม่มีการแก้โค้ด JS ฝั่งผู้เล่น</p>
+          <div class="cat-grid"><article class="cat-card cat-bugfix" data-cat="bugfix">
+        <div class="cat-top">
+          <span class="cat-pill cat-bugfix">🐛 แก้ไขบั๊ก &amp; เสถียรภาพ</span>
+          
+        </div>
+        <h3 class="cat-title">🛠️ แก้ไขปัญหาการเข้าเกม (Hotfix)</h3>
+        <ul class="cat-bullets"><li>แก้ปัญหาเข้าเกมจากหน้าเลือกตัวละครไม่ได้ในบางกรณี ตามประกาศ Patch Notes อย่างเป็นทางการ</li><li>อัปเดตจากเวอร์ชัน v0.3.147 (game-20261128-2255) เป็น v0.3.148 (game-20261128-2344) แบบไม่บังคับอัปเดต (force=false)</li></ul>
+      </article><article class="cat-card cat-server" data-cat="server">
+        <div class="cat-top">
+          <span class="cat-pill cat-server">📡 เซิร์ฟเวอร์ &amp; ความปลอดภัย</span>
+          
+        </div>
+        <h3 class="cat-title">🖥️ สถานะโค้ดฝั่ง Client และฝั่งเซิร์ฟเวอร์</h3>
+        <ul class="cat-bullets"><li>ตรวจพบโค้ดเกมเพลย์ฝั่ง Client JS ที่ถูกแก้ไขจำนวน 0 ไฟล์ (ไม่นับรวม asset manifest ที่สร้างอัตโนมัติ)</li><li>คาดว่าเป็นการแก้ไขปัญหาที่ฝั่งเซิร์ฟเวอร์โดยตรง และไม่มีการปรับสมดุลหรือเปลี่ยนกลไกเกมเพลย์ใดๆ</li></ul>
+      </article></div>
+          
+        </section>
+  
+  
+  
+  <section class="card">
+          <h2>📋 Patch Notes ทางการ (1)</h2>
+          <ul class="notes-list"><li>Hotfix: แก้ปัญหาเข้าเกมจากหน้าเลือกตัวละครไม่ได้ในบางกรณี</li></ul>
+        </section>
+  
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="ค้นหาชื่อไฟล์, ระบบ (เช่น skill, boss, drop, pet, market)..." autocomplete="off">
+    <button class="btn active" data-filter="all">ทั้งหมด (0)</button>
+    <button class="btn" data-filter="modified">แก้ไขโค้ด</button>
+    <button class="btn" data-filter="added">เพิ่มใหม่ (0)</button>
+    <button class="btn" data-filter="removed">ลบออก (0)</button>
+    <button class="btn" data-filter="manifest">Asset Manifest</button>
+    <button class="btn" id="btnExpand">ขยายทั้งหมด</button>
+    <button class="btn" id="btnCollapse">พับทั้งหมด</button>
+  </div>
+
+  <main id="files">
+    
+    
+    
+    <div class="card empty-note">ไม่มีความเปลี่ยนแปลงในไฟล์ /cas/*.js ระหว่าง 2 Build นี้</div>
+  </main>
+</div>
+<script>
+(() => {
+  const input = document.getElementById('q');
+  const cards = Array.from(document.querySelectorAll('.file-card'));
+  const filterBtns = Array.from(document.querySelectorAll('.btn[data-filter]'));
+  let activeKind = 'all';
+
+  function applyFilter() {
+    const q = (input.value || '').trim().toLowerCase();
+    for (const card of cards) {
+      const kindOk = activeKind === 'all' || card.dataset.kind === activeKind;
+      const textOk = !q || (card.dataset.search || '').includes(q) || card.textContent.toLowerCase().includes(q);
+      card.classList.toggle('hidden', !(kindOk && textOk));
+    }
+  }
+
+  input.addEventListener('input', applyFilter);
+  for (const btn of filterBtns) {
+    btn.addEventListener('click', () => {
+      activeKind = btn.dataset.filter;
+      filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      applyFilter();
+    });
+  }
+  document.getElementById('btnExpand').addEventListener('click', () => cards.forEach((c) => (c.open = true)));
+  document.getElementById('btnCollapse').addEventListener('click', () => cards.forEach((c) => (c.open = false)));
+})();
+</script>
+</body>
+</html>

@@ -43,6 +43,7 @@ const {
   fetchVersionJson,
   fetchRootRedirect,
   fetchNewsSitemap,
+  fetchNewsArticleText,
   fetchBuildIndexHtml,
   findNewsForVersion,
   hydrateScriptsWithCas,
@@ -55,6 +56,7 @@ const {
   C,
   formatThaiTime,
   formatBytes,
+  buildTimelineEntry,
   printDiffConsole,
   generateMarkdownReport,
   generateHtmlReport,
@@ -365,8 +367,15 @@ async function captureLiveSnapshot(store, options = {}) {
     });
     kind = diffReport.patchKind === 'official' ? 'official' : 'silent';
 
+    if (snapshot.newsUrl) {
+      const article = await fetchNewsArticleText(snapshot.newsUrl).catch(() => ({ ok: false }));
+      if (article && article.ok) {
+        diffReport.to.newsArticle = article;
+      }
+    }
+
     if (options.useAi !== false && process.env.GEMINI_API_KEY) {
-      if (!silentProgress) writeProgressLine('กำลังให้ Gemini AI สรุปการเปลี่ยนแปลงเป็นภาษาเกมเมอร์...');
+      if (!silentProgress) writeProgressLine('กำลังให้ Gemini AI วิเคราะห์เจาะลึกแพตช์เป็นหมวดหมู่...');
       const aiRes = await analyzePatchWithGemini(diffReport).catch((err) => ({
         ok: false,
         reason: err.message
@@ -380,6 +389,7 @@ async function captureLiveSnapshot(store, options = {}) {
     const baseName = `diff_${previousSnap.snapshotId}_to_${snapshot.snapshotId}`;
     const mdPath = store.saveReport(`${baseName}.md`, generateMarkdownReport(diffReport));
     const htmlPath = store.saveReport(`${baseName}.html`, generateHtmlReport(diffReport));
+    store.upsertTimelineEntry(buildTimelineEntry(diffReport, `${baseName}.html`, `${baseName}.md`));
     reportPaths = { mdPath, htmlPath };
   }
 
@@ -412,7 +422,8 @@ async function captureLiveSnapshot(store, options = {}) {
   // Refresh reports/index.html whenever a new diff report is created
   if (reportPaths) {
     const allReports = store.listReports('.html');
-    store.saveReport('index.html', generateReportsIndexHtml(allReports, state));
+    const timeline = store.loadTimeline();
+    store.saveReport('index.html', generateReportsIndexHtml(allReports, state, timeline));
   }
 
   return {
@@ -517,14 +528,38 @@ async function handleCheck(store, flags = {}) {
   return result;
 }
 
+function resolveGitCommand() {
+  if (process.platform !== 'win32') return 'git';
+  try {
+    const out = execFileSync('where.exe', ['git'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 3000
+    });
+    const candidates = out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const exe = candidates.find((p) => p.toLowerCase().endsWith('.exe'));
+    if (exe) return exe;
+    const cmdShim = candidates.find((p) => p.toLowerCase().endsWith('.cmd') || p.toLowerCase().endsWith('.bat'));
+    if (cmdShim && fs.existsSync(cmdShim)) {
+      const content = fs.readFileSync(cmdShim, 'utf8');
+      const m = content.match(/"([^"]+git\.exe)"/i);
+      if (m && fs.existsSync(m[1])) return m[1];
+    }
+  } catch {
+    // ignore and fall back to 'git'
+  }
+  return 'git';
+}
+
 function tryAutoPushReports(repoDir, label) {
   try {
+    const gitBin = resolveGitCommand();
     const opts = { cwd: repoDir, stdio: 'pipe', timeout: 25000 };
-    execFileSync('git', ['add', '-f', 'patch-data/state.json', 'patch-data/snapshots', 'patch-data/reports'], opts);
-    const staged = execFileSync('git', ['diff', '--cached', '--name-only'], { ...opts, encoding: 'utf8' }).trim();
+    execFileSync(gitBin, ['add', '--', 'patch-data/state.json', 'patch-data/snapshots', 'patch-data/reports'], opts);
+    const staged = execFileSync(gitBin, ['diff', '--cached', '--name-only'], { ...opts, encoding: 'utf8' }).trim();
     if (!staged) return false;
-    execFileSync('git', ['commit', '-m', `chore(patch): detect Night Camp ${label} [skip ci]`], opts);
-    execFileSync('git', ['push'], {
+    execFileSync(gitBin, ['commit', '-m', `chore(patch): detect Night Camp ${label} [skip ci]`], opts);
+    execFileSync(gitBin, ['push'], {
       ...opts,
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
     });
@@ -583,6 +618,12 @@ async function handleWatch(store, flags = {}, options = {}) {
   };
 
   process.once('SIGINT', onSigInt);
+  process.once('SIGTERM', onSigInt);
+
+  let lastHeartbeatAt = 0;
+  let consecutiveErrors = 0;
+  let lastErrorLogAt = 0;
+  const HEARTBEAT_LOG_MS = 10 * 60 * 1000; // 10 minutes for non-TTY daemon logs
 
   async function tick() {
     if (stopped) return;
@@ -596,6 +637,12 @@ async function handleWatch(store, flags = {}, options = {}) {
         watchKeywords,
         silentProgress: true
       });
+
+      if (consecutiveErrors > 0) {
+        console.log(`[${nowStr}] ✅ กลับมาเชื่อมต่อ play.nightcamp.app ได้ปกติแล้ว! (หลังขัดข้อง ${consecutiveErrors} รอบ)`);
+        consecutiveErrors = 0;
+        lastErrorLogAt = 0;
+      }
 
       if (res.status === 'changed' && res.diffReport) {
         clearProgressLine();
@@ -641,13 +688,29 @@ async function handleWatch(store, flags = {}, options = {}) {
       } else {
         const st = res.state;
         const tag = res.status === 'unchanged-304' ? '304 Not Modified' : 'No Change';
-        writeProgressLine(
-          `${C.dim}[${nowStr}] เช็คแล้ว (${tag}) | ล่าสุด v${st.latestVersion} (${st.latestBuild}) | รอ ${intervalSec}s...${C.reset}`
-        );
+        if (process.stdout.isTTY) {
+          writeProgressLine(
+            `${C.dim}[${nowStr}] เช็คแล้ว (${tag}) | ล่าสุด v${st.latestVersion} (${st.latestBuild}) | รอ ${intervalSec}s...${C.reset}`
+          );
+        } else {
+          const nowMs = Date.now();
+          if (nowMs - lastHeartbeatAt >= HEARTBEAT_LOG_MS) {
+            lastHeartbeatAt = nowMs;
+            console.log(
+              `[${nowStr}] ✓ เช็คแล้ว (${tag}) | ล่าสุด v${st.latestVersion} (${st.latestBuild}) | เช็คทุก ${intervalSec}s`
+            );
+          }
+        }
       }
     } catch (err) {
       clearProgressLine();
-      console.error(`${C.red}[${nowStr}] ⚠ เช็คไม่สำเร็จ (จะลองใหม่รอบหน้า): ${err.message}${C.reset}`);
+      consecutiveErrors++;
+      const nowMs = Date.now();
+      if (process.stdout.isTTY || consecutiveErrors === 1 || nowMs - lastErrorLogAt >= HEARTBEAT_LOG_MS) {
+        lastErrorLogAt = nowMs;
+        const suffix = consecutiveErrors > 1 ? ` (ต่อเนื่อง ${consecutiveErrors} รอบ — ลดการพิมพ์ซ้ำทุก 10 นาที)` : '';
+        console.error(`${C.red}[${nowStr}] ⚠ เช็คไม่สำเร็จ (จะลองใหม่รอบหน้า): ${err.message}${suffix}${C.reset}`);
+      }
     }
 
     if (!stopped) {
@@ -658,6 +721,7 @@ async function handleWatch(store, flags = {}, options = {}) {
   await tick();
   await stopPromise;
   process.removeListener('SIGINT', onSigInt);
+  process.removeListener('SIGTERM', onSigInt);
   if (!returnToMenuOnSigint) {
     process.exit(0);
   }
@@ -697,6 +761,60 @@ function handleDiff(store, rest = [], flags = {}) {
     console.log(`  ${C.cyan}↗ เปิดรายงานในเบราว์เซอร์แล้ว${C.reset}`);
   }
   return { diffReport, mdPath, htmlPath };
+}
+
+async function handleRebuild(store, flags = {}) {
+  const snaps = store.listSnapshots();
+  if (snaps.length < 2) {
+    console.log(`${C.yellow}ℹ ต้องมีอย่างน้อย 2 Snapshot เพื่อสร้าง Timeline และรายงานใหม่ครับ${C.reset}`);
+    return [];
+  }
+
+  const useAi = !flags['no-ai'] && Boolean(process.env.GEMINI_API_KEY);
+  const watchKeywords = typeof flags.keywords === 'string' ? flags.keywords : process.env.DISCORD_WATCH_KEYWORDS || '';
+  const maxPairs = Number(flags.limit) > 0 ? Number(flags.limit) : snaps.length - 1;
+  const startIdx = Math.max(1, snaps.length - maxPairs);
+
+  console.log(`${C.cyan}${C.bold}🔄 กำลังสร้างรายงาน v3.0 และ Daily Timeline ใหม่ (${snaps.length - startIdx} แพตช์ | AI: ${useAi ? 'ON' : 'OFF'})...${C.reset}`);
+
+  const rebuilt = [];
+  for (let i = startIdx; i < snaps.length; i++) {
+    const oldSnap = store.loadSnapshot(snaps[i - 1].snapshotId);
+    const newSnap = store.loadSnapshot(snaps[i].snapshotId);
+    if (!oldSnap || !newSnap) continue;
+
+    const label = `${oldSnap.snapshotId} (v${oldSnap.version}) -> ${newSnap.snapshotId} (v${newSnap.version})`;
+    console.log(`\n  ${C.cyan}▸${C.reset} กำลังวิเคราะห์ ${C.bold}${label}${C.reset}...`);
+
+    const diffReport = compareSnapshots(oldSnap, newSnap, store, { watchKeywords });
+    if (useAi) {
+      const aiRes = await analyzePatchWithGemini(diffReport).catch((err) => ({ ok: false, reason: err.message }));
+      if (aiRes && aiRes.ok) {
+        diffReport.aiSummary = aiRes;
+        console.log(
+          `    ${C.green}✓ AI (${aiRes.model}):${C.reset} ${aiRes.headline} (${(aiRes.categories || []).length} หมวด, ${(aiRes.hiddenChanges || []).length} แอบแก้ลับ)`
+        );
+      } else {
+        console.log(`    ${C.yellow}⚠ AI skipped/failed:${C.reset} ${aiRes?.reason || 'unknown'}`);
+      }
+    }
+
+    const baseName = `diff_${oldSnap.snapshotId}_to_${newSnap.snapshotId}`;
+    const mdPath = store.saveReport(`${baseName}.md`, generateMarkdownReport(diffReport));
+    const htmlPath = store.saveReport(`${baseName}.html`, generateHtmlReport(diffReport));
+    store.upsertTimelineEntry(buildTimelineEntry(diffReport, `${baseName}.html`, `${baseName}.md`));
+    console.log(
+      `    ${C.dim}Files: ${diffReport.summary.modifiedScripts} mod / +${diffReport.summary.addedScripts} add | Tweaks: ${diffReport.datamine.numericTweaks.length} | DevComments: ${diffReport.datamine.devComments.length} | Assets: ${diffReport.datamine.newImages.length}${C.reset}`
+    );
+    rebuilt.push({ diffReport, mdPath, htmlPath });
+  }
+
+  const state = store.getState();
+  const allReports = store.listReports('.html');
+  const timeline = store.loadTimeline();
+  const indexPath = store.saveReport('index.html', generateReportsIndexHtml(allReports, state, timeline));
+  console.log(`\n${C.green}${C.bold}✅ อัปเดต Daily Timeline เรียบร้อยแล้ว:${C.reset} ${indexPath}`);
+  return rebuilt;
 }
 
 function handleHistory(store) {
@@ -926,6 +1044,9 @@ async function main() {
       break;
     case 'diff':
       handleDiff(store, rest, flags);
+      break;
+    case 'rebuild':
+      await handleRebuild(store, flags);
       break;
     case 'history':
       handleHistory(store);

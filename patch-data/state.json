@@ -1,28 +1,17 @@
 {
   "schemaVersion": 1,
-  "lastCheckedAt": "2026-11-28T16:32:19.853Z",
+  "lastCheckedAt": "2026-12-02T17:53:33.985Z",
   "etags": {
-    "versionJson": "W/\"b264106f401a3ce807f47d5265ea417f\"",
-    "rootHtml": "\"d4a1f71614624c2bed7cbe9bd5874f0c\"",
+    "versionJson": "W/\"d8ae5d8d982ec4276d9740eeb08ec456\"",
+    "rootHtml": "\"a63a171d47b17dc1d6e9471e9fa7fdb3\"",
     "sitemapXml": null
   },
-  "latestSnapshotId": "game-20261128-2255",
-  "latestBuild": "game-20261128-2255",
-  "latestVersion": "0.3.147",
+  "latestSnapshotId": "game-20261201-0916",
+  "latestBuild": "game-20261201-0916",
+  "latestVersion": "0.3.151",
   "latestOnlineServer": "https://d3r3u4zj8ommjo.cloudfront.net",
-  "latestManifestHash": "f3a1b09885d734356f56a5b822c356358220c4f1b066518cc706606ba947da2b",
-  "latestNewsUrls": [
-    "https://nightcamp.app/news/patch-0-3-146",
-    "https://nightcamp.app/news/patch-0-3-145",
-    "https://nightcamp.app/news/patch-0-3-144",
-    "https://nightcamp.app/news/patch-0-3-143",
-    "https://nightcamp.app/news/patch-0-3-142",
-    "https://nightcamp.app/news/patch-0-3-140-0-3-141",
-    "https://nightcamp.app/news/patch-0-3-139",
-    "https://nightcamp.app/news/patch-0-3-138",
-    "https://nightcamp.app/news/patch-0-3-137",
-    "https://nightcamp.app/news/patch-0-3-135-0-3-136"
-  ],
+  "latestManifestHash": "ee0c635fe9cd469052adb8db4b68b3cd6cf2ab9db922b4f74204d591405da62d",
+  "latestNewsUrls": [],
   "history": [
     {
       "snapshotId": "game-20261128-1729",
@@ -48,6 +37,58 @@
       "scriptCount": 745,
       "cssCount": 82,
       "manifestHash": "f3a1b09885d734356f56a5b822c356358220c4f1b066518cc706606ba947da2b",
+      "newsUrl": null
+    },
+    {
+      "snapshotId": "game-20261128-2344",
+      "build": "game-20261128-2344",
+      "version": "0.3.148",
+      "date": "2026-11-28T16:46:13.023Z",
+      "capturedAt": "2026-11-28T17:14:43.209Z",
+      "force": false,
+      "kind": "official",
+      "scriptCount": 745,
+      "cssCount": 82,
+      "manifestHash": "f3a1b09885d734356f56a5b822c356358220c4f1b066518cc706606ba947da2b",
+      "newsUrl": null
+    },
+    {
+      "snapshotId": "game-20261129-1955",
+      "build": "game-20261129-1955",
+      "version": "0.3.149",
+      "date": "2026-11-29T12:57:21.731Z",
+      "capturedAt": "2026-11-29T13:03:54.410Z",
+      "force": true,
+      "kind": "official",
+      "scriptCount": 749,
+      "cssCount": 82,
+      "manifestHash": "84d21eeab5fb1bbf542a62657bd5da8f9df776f94abfcdf9145dab4581fbf2fe",
+      "newsUrl": null
+    },
+    {
+      "snapshotId": "game-20261201-0325",
+      "build": "game-20261201-0325",
+      "version": "0.3.150",
+      "date": "2026-11-30T20:26:37.618Z",
+      "capturedAt": "2026-11-30T20:35:07.812Z",
+      "force": true,
+      "kind": "official",
+      "scriptCount": 751,
+      "cssCount": 82,
+      "manifestHash": "c2f4325b4740b019ffad54a4fa39cb18fbb8c466e11f36fc450f896f330e2c86",
+      "newsUrl": null
+    },
+    {
+      "snapshotId": "game-20261201-0916",
+      "build": "game-20261201-0916",
+      "version": "0.3.151",
+      "date": "2026-12-01T02:18:14.293Z",
+      "capturedAt": "2026-12-01T02:26:28.012Z",
+      "force": true,
+      "kind": "baseline",
+      "scriptCount": 751,
+      "cssCount": 82,
+      "manifestHash": "ee0c635fe9cd469052adb8db4b68b3cd6cf2ab9db922b4f74204d591405da62d",
       "newsUrl": null
     }
   ]

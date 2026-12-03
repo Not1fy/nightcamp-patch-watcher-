@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Camp Patch Diff — v0.3.150 → v0.3.151</title>
+<style>
+  :root {
+    --bg: #0b0e17; --surface: #131826; --surface2: #1a2134; --border: #28324a;
+    --text: #e6ecf8; --muted: #8f9bb8; --accent: #7c9cff;
+    --add-bg: rgba(34, 197, 94, 0.14); --add-fg: #6ee7b7;
+    --del-bg: rgba(239, 68, 68, 0.16); --del-fg: #fca5a5;
+    --mod: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.65 system-ui, 'Segoe UI', 'Noto Sans Thai', sans-serif; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }
+  .top-nav { margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .back-link { color: #93c5fd; text-decoration: none; font-weight: 600; font-size: 13.5px; background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; }
+  .back-link:hover { border-color: var(--accent); }
+  header.hero { background: linear-gradient(135deg, #151c31, #1e1635); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 18px; }
+  .hero-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  h1 { margin: 8px 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  h3 { margin: 14px 0 8px; font-size: 14px; color: #cbd5e1; }
+  .meta-line { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+  .badge-official { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+  .badge-silent { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); }
+  .badge-neutral { background: rgba(148,163,184,.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,.3); }
+  .badge-force { background: rgba(244,63,94,.22); color: #fda4af; }
+  .badge-soft { background: rgba(34,197,94,.16); color: #86efac; }
+  .news-btn { display: inline-block; background: var(--accent); color: #091020; text-decoration: none; font-weight: 700; padding: 8px 14px; border-radius: 10px; font-size: 13px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stat-val { font-size: 22px; font-weight: 800; }
+  .stat-lbl { color: var(--muted); font-size: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+  .notes-list, .css-list, .dev-comments { margin: 0; padding-left: 20px; }
+  .notes-list li, .css-list li, .dev-comments li { margin-bottom: 6px; }
+  .dev-comments { list-style: none; padding-left: 0; display: grid; gap: 8px; }
+  .dev-comments li { background: rgba(15,23,42,.55); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #dbeafe; }
+  .ai-card { background: linear-gradient(135deg, rgba(30,27,75,.55), rgba(15,23,42,.85)); border-color: rgba(139,92,246,.45); }
+  .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ai-headline { font-size: 18px; font-weight: 800; color: #f8fafc; margin: 0 0 6px; }
+  .ai-tldr { font-size: 13.5px; color: #c4b5fd; margin: 0 0 14px; }
+  .badge-ai { background: rgba(168,85,247,.25); color: #e9d5ff; border: 1px solid rgba(168,85,247,.5); }
+  .cat-grid { display: grid; gap: 12px; margin-top: 10px; }
+  .cat-card { background: rgba(15,23,42,.75); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; border-left: 4px solid var(--accent); }
+  .cat-card.cat-new { border-left-color: #a855f7; }
+  .cat-card.cat-balance { border-left-color: #f59e0b; }
+  .cat-card.cat-qol { border-left-color: #38bdf8; }
+  .cat-card.cat-bugfix { border-left-color: #22c55e; }
+  .cat-card.cat-silent { border-left-color: #f43f5e; background: rgba(136,19,55,.16); }
+  .cat-card.cat-server { border-left-color: #64748b; }
+  .cat-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cat-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .cat-pill.cat-new { background: rgba(168,85,247,.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,.4); }
+  .cat-pill.cat-balance { background: rgba(245,158,11,.2); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }
+  .cat-pill.cat-qol { background: rgba(56,189,248,.18); color: #bae6fd; border: 1px solid rgba(56,189,248,.38); }
+  .cat-pill.cat-bugfix { background: rgba(34,197,94,.18); color: #bbf7d0; border: 1px solid rgba(34,197,94,.38); }
+  .cat-pill.cat-silent { background: rgba(244,63,94,.22); color: #fecdd3; border: 1px solid rgba(244,63,94,.45); }
+  .cat-pill.cat-server { background: rgba(148,163,184,.18); color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); }
+  .cat-files { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cat-files code { font-size: 11px; background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 5px; color: #94a3b8; }
+  .cat-title { margin: 4px 0 8px; font-size: 15.5px; color: #f8fafc; font-weight: 700; }
+  .cat-bullets { margin: 0; padding-left: 20px; color: #dbe4f4; }
+  .cat-bullets li { margin-bottom: 5px; }
+  .hidden-box { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.38); color: #fef3c7; }
+  .hidden-box ul { margin: 6px 0 0; padding-left: 18px; }
+  .watch-card { border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.06); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .watch-chip { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .toolbar { position: sticky; top: 0; z-index: 20; background: rgba(11,14,23,.92); backdrop-filter: blur(8px); padding: 12px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .toolbar input { flex: 1; min-width: 240px; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 14px; }
+  .btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13px; }
+  .btn.active { border-color: var(--accent); background: rgba(124,156,255,.18); color: #dbe7ff; }
+  .file-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  .file-card > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: var(--surface2); }
+  .file-card > summary::-webkit-details-marker { display: none; }
+  .file-left, .file-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .file-name { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 14px; }
+  .status-dot { display: inline-flex; width: 20px; height: 20px; border-radius: 6px; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+  .dot-mod { background: rgba(251,191,36,.22); color: #fcd34d; }
+  .dot-add { background: rgba(34,197,94,.22); color: #86efac; }
+  .dot-rem { background: rgba(239,68,68,.22); color: #fca5a5; }
+  .tag { background: rgba(168,85,247,.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,.35); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+  .tag-manifest { background: rgba(148,163,184,.16); color: #94a3b8; border-color: rgba(148,163,184,.3); }
+  .meta-chip { background: rgba(148,163,184,.12); color: var(--muted); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; }
+  .stat-add { color: var(--add-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .stat-del { color: var(--del-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .file-desc { padding: 8px 16px 2px; color: #cbd5e1; font-size: 13px; }
+  .hash-bar { padding: 4px 16px 8px; color: var(--muted); font-size: 12px; font-family: ui-monospace, Consolas, monospace; border-bottom: 1px solid var(--border); }
+  .diff-wrap { overflow-x: auto; }
+  table.diff-table { width: 100%; border-collapse: collapse; font: 12.5px/1.5 ui-monospace, Consolas, 'Cascadia Code', monospace; }
+  td.ln { width: 48px; min-width: 48px; text-align: right; padding: 1px 8px; color: #64748b; user-select: none; border-right: 1px solid #1e2638; vertical-align: top; }
+  td.code { padding: 1px 12px; white-space: pre-wrap; word-break: break-word; }
+  .sign { display: inline-block; width: 14px; user-select: none; opacity: 0.85; }
+  tr.hunk-row { background: rgba(124,156,255,.11); color: #a5b4fc; }
+  tr.line-add { background: var(--add-bg); color: var(--add-fg); }
+  tr.line-del { background: var(--del-bg); color: var(--del-fg); }
+  tr.line-ctx { color: #94a3b8; }
+  .empty-note { padding: 14px 16px; color: var(--muted); font-style: italic; }
+  .hidden { display: none !important; }
+  .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .asset-tile { display: flex; flex-direction: column; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-decoration: none; color: var(--text); }
+  .asset-tile:hover { border-color: var(--accent); }
+  .asset-thumb { height: 76px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); border-radius: 8px; overflow: hidden; }
+  .asset-thumb img { max-width: 100%; max-height: 70px; object-fit: contain; image-rendering: pixelated; }
+  .asset-name { font: 11.5px/1.3 ui-monospace, Consolas, monospace; word-break: break-all; color: #dbeafe; }
+  .asset-src { font-size: 11px; color: var(--muted); }
+  table.tweak-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+  table.tweak-table th, table.tweak-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.tweak-table th { color: var(--muted); font-size: 12px; background: var(--surface2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top-nav">
+    <a class="back-link" href="./index.html">← กลับหน้า Timeline รวมอัปเดต</a>
+    <span class="meta-chip">Night Camp Patch Detector v3.0</span>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-top">
+      <div><span class="badge badge-official">OFFICIAL PATCH</span> <span class="badge badge-force">FORCE RELOAD</span></div>
+      
+    </div>
+    <h1>🏕️ Night Camp Patch Diff: v0.3.150 → v0.3.151</h1>
+    <div class="meta-line">
+      <span>Build: <strong>game-20261201-0325</strong> → <strong>game-20261201-0916</strong></span>
+      <span>วันที่อัปเดต: <strong>01 ธ.ค. 2569 09:18:14</strong></span>
+      <span>Server: <code>https://d3r3u4zj8ommjo.cloudfront.net</code></span>
+    </div>
+  </header>
+
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-val" style="color:var(--mod)">2</div><div class="stat-lbl">ไฟล์ JS ที่แก้ไข</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--add-fg)">+0</div><div class="stat-lbl">ไฟล์ JS เพิ่มใหม่</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--del-fg)">-0</div><div class="stat-lbl">ไฟล์ JS ลบออก</div></div>
+    <div class="stat-box"><div class="stat-val"><span class="stat-add">+1</span> / <span class="stat-del">-16</span></div><div class="stat-lbl">บรรทัดโค้ดที่เปลี่ยน</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:#c084fc">5</div><div class="stat-lbl">Datamine Findings</div></div>
+  </div>
+
+  <section class="card ai-card">
+          <div class="ai-head">
+            <h2>🤖 AI เจาะลึกแพตช์ (Deep Code Intelligence)</h2>
+            <span class="badge badge-ai">IMPACT: MEDIUM · gemini-4-hydrogen</span>
+          </div>
+          <p class="ai-headline">ปลดล็อก AUTO กลับมาเก็บของแม้มอนรุม + ปรับเซิร์ฟเวอร์และระบบโค้ดช่วงคนเยอะ</p>
+          <p class="ai-tldr">ย้อนระบบ AUTO ให้เดินเก็บของได้เหมือนเดิมแม้โดนมอนรุม 2 ตัวขึ้นไป พร้อมปรับปรุงเซิร์ฟเวอร์และระบบโค้ดต่างๆ ให้เสถียรขึ้นช่วงคนเล่นเยอะ</p>
+          <div class="cat-grid"><article class="cat-card cat-qol" data-cat="qol">
+        <div class="cat-top">
+          <span class="cat-pill cat-qol">🛠️ ปรับปรุงระบบ &amp; QoL</span>
+          <div class="cat-files"><code>autofarm.js</code></div>
+        </div>
+        <h3 class="cat-title">🤖 AUTO ฟาร์ม: ยกเลิกข้อจำกัดห้ามเก็บของตอนมอนรุม</h3>
+        <ul class="cat-bullets"><li>ถอดระบบตรวจจับมอนสเตอร์ตามตัว (`CHASE = { max: 1, r: 600 }`, `chasers`, `chased`) ที่เดิมจะสั่งยกเลิกคิวเก็บของ (`loot = null; waits = null;`) ทันทีเมื่อมีมอนสเตอร์ที่มีชีวิตและไม่ใช่หุ่นซ้อม (`!e.dummy`) เล็งผู้เล่นตั้งแต่ 2 ตัวขึ้นไปในรัศมี 600 หน่วย (นอกโหมดยืนตี)</li><li>ทำให้บอทกลับมาเดินเก็บไอเทมดรอปได้ตามเดิมแม้อยู่ระหว่างโดนมอนรุม ครอบคลุมทุกรอบการเก็บทั้ง `pressDue`, `holdDue`, `grabDue` และโหมดเก็บทันที ลดปัญหาของดรอปค้างบนพื้นจนหาย</li><li>ลบออบเจ็กต์ `A.chase` และฟังก์ชัน `A.chasers` ที่เคยใช้ตรวจสอบ/บันทึกค่าออกจาก `autofarm.js` ทั้งหมด (-16 บรรทัด)</li></ul>
+      </article><article class="cat-card cat-server" data-cat="server">
+        <div class="cat-top">
+          <span class="cat-pill cat-server">📡 เซิร์ฟเวอร์ &amp; ความปลอดภัย</span>
+          
+        </div>
+        <h3 class="cat-title">🖥️ เซิร์ฟเวอร์และระบบโค้ด/ยืนยันตัวตนช่วงคนเล่นเยอะ</h3>
+        <ul class="cat-bullets"><li>ปรับปรุงรหัสยืนยันอีเมล, โค้ดแลกของ, โค้ดเชิญ และระบบรีเซ็ตรหัสผ่าน ให้เรียกใช้งานได้ต่อเนื่องขึ้นในช่วงเวลาที่มีผู้เล่นหนาแน่น</li><li>ปรับลดภาระการทำงานของฝั่งเซิร์ฟเวอร์ให้เบาลงช่วงคนเล่นเยอะ (เป็นการแก้ฝั่งเซิร์ฟเวอร์ ไม่มีการเปลี่ยนแปลงโค้ด JS ฝั่งไคลเอนต์ในส่วนนี้)</li></ul>
+      </article></div>
+          
+        </section>
+  <section class="card watch-card">
+          <h2>⭐ Watchlist Match (คำสำคัญที่ตั้งจับตาไว้)</h2>
+          <div class="chip-row"><span class="watch-chip">⭐ drop (autofarm.js)</span><span class="watch-chip">⭐ auto (autofarm.js)</span></div>
+        </section>
+  
+  <section class="card">
+          <h2>🕵️ Datamine & Spoiler Radar (5 รายการ)</h2>
+          
+          <h3>💬 บันทึก/Comment ของผู้พัฒนาที่แกะได้จากโค้ด (4)</h3>
+                 <ul class="dev-comments"><li><span class="meta-chip">autofarm.js</span> <span class="meta-chip">del</span> Never a walk to a drop with two monsters or more on him (Feedback 09 N021, the owner&#39;s pick ข of 30 Nov 2026: &quot;AUTO สลับไปมา ระหว่างตีมอนกับเก็บของ ... เดินทับของแล้วงึกๆ จนโดนรุมตาย&quot;; &quot;เดินเก็บเฉพาะตอนมีมอนตามไม่เกิน 1 ตัว&quot;). The rounds above (pressDue</li><li><span class="meta-chip">autofarm.js</span> <span class="meta-chip">del</span> at 70% HP, holdDue&#39;s walk in hand, grabDue&#39;s drop at arm&#39;s length, เก็บทันที) took him to the drops with the pack at his heels; now with more than CHASE.max monsters after him (their target is the hero, within CHASE.r) he fights them first and picks up</li><li><span class="meta-chip">autofarm.js</span> <span class="meta-chip">del</span> after. One monster on him, or none: as before. ยืนตี keeps its own rule (the drops a step from its spot); the kitten&#39;s fetch is the server&#39;s, untouched; the support mode&#39;s pickup round runs only with nothing on him (js/autosupport.js)</li><li><span class="meta-chip">autofarm.js</span> <span class="meta-chip">del</span> (2+ monsters on him: the fight first, every drop after it, whatever the round, the walk in hand or the mode: chased)</li></ul>
+          
+          
+        </section>
+  <section class="card">
+          <h2>📋 Patch Notes ทางการ (3)</h2>
+          <ul class="notes-list"><li>AUTO: กลับมาเดินเก็บของตอนมีมอนรุมเหมือนเดิม ของดรอปไม่ค้างบนพื้นจนหาย</li><li>รหัสยืนยันอีเมล โค้ดแลกของ โค้ดเชิญ และรีเซ็ตรหัสผ่าน: ใช้ได้ต่อเนื่องขึ้นช่วงคนเล่นเยอะ</li><li>ปรับเซิร์ฟเวอร์ให้เบาลงช่วงคนเล่นเยอะ</li></ul>
+        </section>
+  
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="ค้นหาชื่อไฟล์, ระบบ (เช่น skill, boss, drop, pet, market)..." autocomplete="off">
+    <button class="btn active" data-filter="all">ทั้งหมด (2)</button>
+    <button class="btn" data-filter="modified">แก้ไขโค้ด</button>
+    <button class="btn" data-filter="added">เพิ่มใหม่ (0)</button>
+    <button class="btn" data-filter="removed">ลบออก (0)</button>
+    <button class="btn" data-filter="manifest">Asset Manifest</button>
+    <button class="btn" id="btnExpand">ขยายทั้งหมด</button>
+    <button class="btn" id="btnCollapse">พับทั้งหมด</button>
+  </div>
+
+  <main id="files">
+    
+    <details class="file-card" data-kind="manifest" data-search="the build&#39;s pictures by content (f0e74f7a) the build&#39;s pictures by content (tools/online/cas_build.py) asset manifest" >
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">the build&#39;s pictures by content (f0e74f7a)</span>
+            <span class="tag tag-manifest">Asset Manifest</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">NC.CAS</span>
+            <span class="stat-add">+1</span>
+            <span class="stat-del">-0</span>
+          </span>
+        </summary>
+        
+        <div class="hash-bar">/cas/b05e407314af.js → /cas/f0e74f7aacfe.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -1,0 +1,1 @@</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">1</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] tools/proto/proto_s2_knewshist.js (e27c6e4a60f8 -&gt; 847a28feac20)</td></tr></tbody></table></div>
+      </details>
+<details class="file-card" data-kind="modified" data-search="autofarm.js autofarm.js auto farm (ออโต้ฟาร์ม), the way mobile mmos do it: the hero hunts by himself. auto/qol drop/loot monster/boss auth/security" open>
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">autofarm.js</span>
+            <span class="tag">Auto/QoL</span><span class="tag">Drop/Loot</span><span class="tag">Monster/Boss</span><span class="tag">Auth/Security</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">moduleName</span>
+            <span class="stat-add">+0</span>
+            <span class="stat-del">-16</span>
+          </span>
+        </summary>
+        <div class="file-desc">Auto Farm (ออโต้ฟาร์ม), the way mobile MMOs do it: the hero hunts by himself.</div>
+        <div class="hash-bar">/cas/70a04203ccd4.js → /cas/9be44e3b39e6.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -1047,20 +1047,6 @@</td></tr><tr class="line-ctx"><td class="ln">1047</td><td class="ln">1047</td><td class="code"><span class="sign"> </span>    return brave;</td></tr><tr class="line-ctx"><td class="ln">1048</td><td class="ln">1048</td><td class="code"><span class="sign"> </span>  }</td></tr><tr class="line-ctx"><td class="ln">1049</td><td class="ln">1049</td><td class="code"><span class="sign"> </span>  A.sweep = { N: SWEEP_N, OLD: SWEEP_OLD, NEAR: SWEEP_NEAR, PRESS_N, GO_HP, STOP_HP, PRESS_MOB, PRESS_REST }; // (tests)</td></tr><tr class="line-del"><td class="ln">1050</td><td class="ln"></td><td class="code"><span class="sign">-</span>  // Never a walk to a drop with two monsters or more on him (Feedback 09 N021, the owner&#39;s pick ข of 30 Nov 2026: &quot;AUTO สลับไปมา</td></tr><tr class="line-del"><td class="ln">1051</td><td class="ln"></td><td class="code"><span class="sign">-</span>  // ระหว่างตีมอนกับเก็บของ ... เดินทับของแล้วงึกๆ จนโดนรุมตาย&quot;; &quot;เดินเก็บเฉพาะตอนมีมอนตามไม่เกิน 1 ตัว&quot;). The rounds above (pressDue</td></tr><tr class="line-del"><td class="ln">1052</td><td class="ln"></td><td class="code"><span class="sign">-</span>  // at 70% HP, holdDue&#39;s walk in hand, grabDue&#39;s drop at arm&#39;s length, เก็บทันที) took him to the drops with the pack at his heels;</td></tr><tr class="line-del"><td class="ln">1053</td><td class="ln"></td><td class="code"><span class="sign">-</span>  // now with more than CHASE.max monsters after him (their target is the hero, within CHASE.r) he fights them first and picks up</td></tr><tr class="line-del"><td class="ln">1054</td><td class="ln"></td><td class="code"><span class="sign">-</span>  // after. One monster on him, or none: as before. ยืนตี keeps its own rule (the drops a step from its spot); the kitten&#39;s fetch is</td></tr><tr class="line-del"><td class="ln">1055</td><td class="ln"></td><td class="code"><span class="sign">-</span>  // the server&#39;s, untouched; the support mode&#39;s pickup round runs only with nothing on him (js/autosupport.js)</td></tr><tr class="line-del"><td class="ln">1056</td><td class="ln"></td><td class="code"><span class="sign">-</span>  const CHASE = (A.chase = { max: 1, r: 600 });</td></tr><tr class="line-del"><td class="ln">1057</td><td class="ln"></td><td class="code"><span class="sign">-</span>  function chasers(game, p) {</td></tr><tr class="line-del"><td class="ln">1058</td><td class="ln"></td><td class="code"><span class="sign">-</span>    let n = 0;</td></tr><tr class="line-del"><td class="ln">1059</td><td class="ln"></td><td class="code"><span class="sign">-</span>    for (const e of game.enemies) if (alive(e) &amp;&amp; !e.dummy &amp;&amp; dist(e.x, e.y, p.x, p.y) &lt; CHASE.r &amp;&amp; afterMe(game, e)) n++;</td></tr><tr class="line-del"><td class="ln">1060</td><td class="ln"></td><td class="code"><span class="sign">-</span>    return n;</td></tr><tr class="line-del"><td class="ln">1061</td><td class="ln"></td><td class="code"><span class="sign">-</span>  }</td></tr><tr class="line-del"><td class="ln">1062</td><td class="ln"></td><td class="code"><span class="sign">-</span>  const chased = (game, p) =&gt; !standing() &amp;&amp; chasers(game, p) &gt; CHASE.max;</td></tr><tr class="line-del"><td class="ln">1063</td><td class="ln"></td><td class="code"><span class="sign">-</span>  A.chasers = (game) =&gt; chasers(game, game.player); // (tests, the stop log)</td></tr><tr class="line-ctx"><td class="ln">1064</td><td class="ln">1050</td><td class="code"><span class="sign"> </span>  A.pet = { IN: PET_IN, WAIT: PET_WAIT }; // (tests)</td></tr><tr class="line-ctx"><td class="ln">1065</td><td class="ln">1051</td><td class="code"><span class="sign"> </span>  // No turning back from a drop (the owner, 23 Nov 2026: &quot;บอทเวลาเก็บของมันชอบ ยึกยัก ไม่เก็บ เพราะมีมอนมาตีเเล้วมันลังเล ...</td></tr><tr class="line-ctx"><td class="ln">1066</td><td class="ln">1052</td><td class="code"><span class="sign"> </span>  // เดินไปโดนของเเล้วดูดเข้าตัวเลย&quot;; the reach stays the touch it was). Measured online that day, a knight Lv 32 without a</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -2315,8 +2301,6 @@</td></tr><tr class="line-ctx"><td class="ln">2315</td><td class="ln">2301</td><td class="code"><span class="sign"> </span>    if (!lootLeft) sweeping = false;</td></tr><tr class="line-ctx"><td class="ln">2316</td><td class="ln">2302</td><td class="code"><span class="sign"> </span>    let waits = null;</td></tr><tr class="line-ctx"><td class="ln">2317</td><td class="ln">2303</td><td class="code"><span class="sign"> </span>    if (loot &amp;&amp; fightFirst() &amp;&amp; !held &amp;&amp; !sweepDue(p, loot)) { waits = loot; loot = null; }</td></tr><tr class="line-del"><td class="ln">2318</td><td class="ln"></td><td class="code"><span class="sign">-</span>    // (2+ monsters on him: the fight first, every drop after it, whatever the round, the walk in hand or the mode: chased)</td></tr><tr class="line-del"><td class="ln">2319</td><td class="ln"></td><td class="code"><span class="sign">-</span>    if ((loot || waits) &amp;&amp; chased(game, p)) { loot = null; waits = null; }</td></tr><tr class="line-ctx"><td class="ln">2320</td><td class="ln">2304</td><td class="code"><span class="sign"> </span>    if (!loot) lootLock = null;</td></tr><tr class="line-ctx"><td class="ln">2321</td><td class="ln">2305</td><td class="code"><span class="sign"> </span>    if (!A.target &amp;&amp; !loot) A.target = choose(game);</td></tr><tr class="line-ctx"><td class="ln">2322</td><td class="ln">2306</td><td class="code"><span class="sign"> </span>    if (!A.target &amp;&amp; !loot &amp;&amp; waits) { loot = lootLock = waits; sweeping = true; }</td></tr></tbody></table></div>
+      </details>
+    
+    
+  </main>
+</div>
+<script>
+(() => {
+  const input = document.getElementById('q');
+  const cards = Array.from(document.querySelectorAll('.file-card'));
+  const filterBtns = Array.from(document.querySelectorAll('.btn[data-filter]'));
+  let activeKind = 'all';
+
+  function applyFilter() {
+    const q = (input.value || '').trim().toLowerCase();
+    for (const card of cards) {
+      const kindOk = activeKind === 'all' || card.dataset.kind === activeKind;
+      const textOk = !q || (card.dataset.search || '').includes(q) || card.textContent.toLowerCase().includes(q);
+      card.classList.toggle('hidden', !(kindOk && textOk));
+    }
+  }
+
+  input.addEventListener('input', applyFilter);
+  for (const btn of filterBtns) {
+    btn.addEventListener('click', () => {
+      activeKind = btn.dataset.filter;
+      filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      applyFilter();
+    });
+  }
+  document.getElementById('btnExpand').addEventListener('click', () => cards.forEach((c) => (c.open = true)));
+  document.getElementById('btnCollapse').addEventListener('click', () => cards.forEach((c) => (c.open = false)));
+})();
+</script>
+</body>
+</html>

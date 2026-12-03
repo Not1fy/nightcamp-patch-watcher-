@@ -5,13 +5,14 @@ const { analyzeServerAndAnnouncements } = require('./server-monitor');
 
 // Gameplay & system signal patterns (identifier-friendly for camelCase & SNAKE_CASE)
 const SIGNAL_PATTERNS = [
-  { tag: 'Combat/Skill', re: /(skill|dmg|damage|crit|cooldown|casttime|poison|burn|stun|buff|debuff|(?:^|[^a-z])(?:atk|matk|def|mdef|aoe|dps|cd)(?:[^a-z]|$))/i },
-  { tag: 'Drop/Loot', re: /(drop|loot|droprate|chance|rarity|gacha|chest|reward|craft|fuse|synth|(?:^|[^a-z])rate(?:[^a-z]|$))/i },
-  { tag: 'Monster/Boss', re: /(boss|monster|enemy|baphomet|spawn|minion|aggro|maxhp|(?:^|[^a-z])(?:mob|hp)(?:[^a-z]|$))/i },
-  { tag: 'Economy/Trade', re: /(market|trade|shop|vend|price|gold|zeny|diamond|topup|premium|(?:^|[^a-z])(?:gem|tax|fee)(?:[^a-z]|$))/i },
-  { tag: 'Pet/Rune', re: /(rune|equip|gear|weapon|armor|socket|upgrade|refine|(?:^|[^a-z])(?:pet|stat|option)(?:[^a-z]|$))/i },
-  { tag: 'Auto/QoL', re: /(autofarm|autosupport|party|guild|quest|journal|channel|teleport|(?:^|[^a-z])(?:auto|map)(?:[^a-z]|$))/i },
-  { tag: 'Auth/Security', re: /(verify|email|login|auth|token|anticheat|server|(?:^|[^a-z])(?:otp|ban|api)(?:[^a-z]|$))/i }
+  { tag: 'Combat/Skill', re: /(skill|dmg|damage|crit|cooldown|casttime|poison|burn|stun|buff|debuff|combo|ult|(?:^|[^a-z])(?:atk|matk|def|mdef|aoe|dps|cd)(?:[^a-z]|$))/i },
+  { tag: 'Drop/Loot', re: /(drop|loot|droprate|chance|rarity|gacha|chest|reward|craft|fuse|synth|bossgear|(?:^|[^a-z])rate(?:[^a-z]|$))/i },
+  { tag: 'Monster/Boss', re: /(boss|monster|enemy|baphomet|spawn|minion|aggro|maxhp|wave|dungeon|dailydun|(?:^|[^a-z])(?:mob|hp)(?:[^a-z]|$))/i },
+  { tag: 'Economy/Trade', re: /(market|cmarket|trade|shop|gemshop|vend|price|gold|zeny|diamond|topup|premium|refine|(?:^|[^a-z])(?:gem|tax|fee)(?:[^a-z]|$))/i },
+  { tag: 'Pet/Rune', re: /(rune|runepouch|equip|gear|weapon|armor|socket|upgrade|refine|setfx|(?:^|[^a-z])(?:pet|stat|option)(?:[^a-z]|$))/i },
+  { tag: 'Auto/QoL', re: /(autofarm|autosupport|autopremium|party|guild|quest|journal|channel|teleport|mobile|touchscroll|powersave|(?:^|[^a-z])(?:auto|map)(?:[^a-z]|$))/i },
+  { tag: 'Event/Season', re: /(event|season|checkin|battlepass|pass|banner|bossrace|festival|promo|reward|ranked)/i },
+  { tag: 'Auth/Security', re: /(verify|email|login|auth|token|anticheat|botcheck|botreport|server|gsi|(?:^|[^a-z])(?:otp|ban|api)(?:[^a-z]|$))/i }
 ];
 
 function displayLabelForScript(entry) {
@@ -24,6 +25,190 @@ function displayLabelForScript(entry) {
     }
   }
   return `cas/${entry.hash}.js`;
+}
+
+// Parse auto-generated Night Camp asset manifests (NC.CAS, NC.WEBP_BUILD, NC.WPN_HD)
+// so 530 KB single-line asset hash tables become clean added/modified/removed asset diffs!
+function parseGeneratedAssetManifest(code) {
+  const raw = String(code || '');
+  if (!raw) return null;
+
+  // 1) NC.CAS = { base: '/cas/', dirs: { "assets/": "axe.webp:683a86c55a12,..." } };
+  if (/\bNC\.CAS\s*=\s*\{/.test(raw)) {
+    const dirsIdx = raw.indexOf('dirs:');
+    if (dirsIdx !== -1) {
+      const braceStart = raw.indexOf('{', dirsIdx);
+      const braceEnd = raw.lastIndexOf('}');
+      if (braceStart !== -1 && braceEnd > braceStart) {
+        // Find matching closing brace of dirs object
+        const outerSlice = raw.slice(braceStart, braceEnd);
+        const lastInnerBrace = outerSlice.lastIndexOf('}');
+        if (lastInnerBrace !== -1) {
+          try {
+            const dirsObj = JSON.parse(outerSlice.slice(0, lastInnerBrace + 1));
+            const entries = new Map();
+            for (const [dir, csv] of Object.entries(dirsObj)) {
+              const prefix = String(dir || '').replace(/^\/+/, '');
+              for (const token of String(csv || '').split(',')) {
+                const trimmed = token.trim();
+                if (!trimmed) continue;
+                const colon = trimmed.lastIndexOf(':');
+                if (colon > 0) {
+                  const file = trimmed.slice(0, colon);
+                  const hash = trimmed.slice(colon + 1);
+                  const extMatch = file.match(/\.([a-z0-9]+)$/i);
+                  const ext = extMatch ? extMatch[1].toLowerCase() : '';
+                  const assetPath = `${prefix}${file}`.replace(/\/+/g, '/');
+                  entries.set(assetPath, {
+                    hash,
+                    ext,
+                    casUrl: ext ? `https://play.nightcamp.app/cas/${hash}.${ext}` : null
+                  });
+                }
+              }
+            }
+            return { kind: 'NC.CAS', totalAssets: entries.size, entries };
+          } catch {
+            // fall through
+          }
+        }
+      }
+    }
+  }
+
+  // 2) NC.WEBP_BUILD = { dirs: { "assets/": "axe,barrel,..." } };
+  if (/\bNC\.WEBP_BUILD\s*=\s*\{/.test(raw)) {
+    const dirsIdx = raw.indexOf('dirs:');
+    if (dirsIdx !== -1) {
+      const braceStart = raw.indexOf('{', dirsIdx);
+      const braceEnd = raw.lastIndexOf('}');
+      if (braceStart !== -1 && braceEnd > braceStart) {
+        const outerSlice = raw.slice(braceStart, braceEnd);
+        const lastInnerBrace = outerSlice.lastIndexOf('}');
+        if (lastInnerBrace !== -1) {
+          try {
+            const dirsObj = JSON.parse(outerSlice.slice(0, lastInnerBrace + 1));
+            const entries = new Map();
+            for (const [dir, csv] of Object.entries(dirsObj)) {
+              const prefix = String(dir || '').replace(/^\/+/, '');
+              for (const name of String(csv || '').split(',')) {
+                const clean = name.trim();
+                if (!clean) continue;
+                const assetPath = `${prefix}${clean}.webp`.replace(/\/+/g, '/');
+                entries.set(assetPath, { hash: 'webp', ext: 'webp', casUrl: null });
+              }
+            }
+            return { kind: 'NC.WEBP_BUILD', totalAssets: entries.size, entries };
+          } catch {
+            // fall through
+          }
+        }
+      }
+    }
+  }
+
+  // 3) NC.WPN_HD = { "scale": 4, "sets": { "greatswords": "gs_a,gs_b,..." } };
+  if (/\bNC\.WPN_HD\s*=\s*\{/.test(raw)) {
+    const eqIdx = raw.indexOf('=', raw.indexOf('NC.WPN_HD'));
+    const braceStart = raw.indexOf('{', eqIdx);
+    const braceEnd = raw.lastIndexOf('}');
+    if (braceStart !== -1 && braceEnd > braceStart) {
+      try {
+        const parsed = JSON.parse(raw.slice(braceStart, braceEnd + 1));
+        const sets = parsed?.sets || {};
+        const entries = new Map();
+        for (const [setName, csv] of Object.entries(sets)) {
+          for (const name of String(csv || '').split(',')) {
+            const clean = name.trim();
+            if (!clean) continue;
+            const assetPath = `assets/wpn_hd/${setName}/${clean}.webp`;
+            entries.set(assetPath, { hash: 'hd', ext: 'webp', casUrl: null });
+          }
+        }
+        return { kind: 'NC.WPN_HD', totalAssets: entries.size, entries };
+      } catch {
+        // fall through
+      }
+    }
+  }
+
+  return null;
+}
+
+function diffGeneratedManifest(oldCode, newCode) {
+  const oldM = parseGeneratedAssetManifest(oldCode);
+  const newM = parseGeneratedAssetManifest(newCode);
+  if (!oldM || !newM || oldM.kind !== newM.kind) return null;
+
+  const added = [];
+  const modified = [];
+  const removed = [];
+
+  for (const [assetPath, info] of newM.entries.entries()) {
+    if (!oldM.entries.has(assetPath)) {
+      added.push({ path: assetPath, hash: info.hash, ext: info.ext, casUrl: info.casUrl });
+    } else {
+      const prev = oldM.entries.get(assetPath);
+      if (prev.hash !== info.hash) {
+        modified.push({
+          path: assetPath,
+          oldHash: prev.hash,
+          newHash: info.hash,
+          ext: info.ext,
+          casUrl: info.casUrl
+        });
+      }
+    }
+  }
+
+  for (const [assetPath, info] of oldM.entries.entries()) {
+    if (!newM.entries.has(assetPath)) {
+      removed.push({ path: assetPath, hash: info.hash, ext: info.ext });
+    }
+  }
+
+  const lines = [];
+  const MAX_PREVIEW = 80;
+  let shown = 0;
+
+  for (const a of added) {
+    if (shown >= MAX_PREVIEW) break;
+    lines.push({ type: 'add', oldNo: null, newNo: ++shown, text: `[ASSET ADDED] ${a.path}${a.hash && a.hash !== 'webp' && a.hash !== 'hd' ? ` (${a.hash})` : ''}` });
+  }
+  for (const m of modified) {
+    if (shown >= MAX_PREVIEW) break;
+    lines.push({ type: 'add', oldNo: null, newNo: ++shown, text: `[ASSET UPDATED] ${m.path} (${m.oldHash} -> ${m.newHash})` });
+  }
+  for (const r of removed) {
+    if (shown >= MAX_PREVIEW) break;
+    lines.push({ type: 'del', oldNo: ++shown, newNo: null, text: `[ASSET REMOVED] ${r.path}` });
+  }
+
+  const totalChanged = added.length + modified.length + removed.length;
+  if (totalChanged > shown) {
+    lines.push({
+      type: 'context',
+      oldNo: null,
+      newNo: null,
+      text: `... และอีก ${totalChanged - shown} asset (รวมเพิ่ม +${added.length}, อัปเดต ~${modified.length}, ลบ -${removed.length})`
+    });
+  }
+
+  return {
+    kind: newM.kind,
+    totalAssets: newM.totalAssets,
+    added,
+    modified,
+    removed,
+    diff: {
+      addedLines: added.length + modified.length,
+      removedLines: removed.length,
+      hunks: lines.length > 0
+        ? [{ oldStart: 1, oldCount: removed.length, newStart: 1, newCount: added.length + modified.length, lines }]
+        : [],
+      truncated: totalChanged > MAX_PREVIEW
+    }
+  };
 }
 
 // 3-Tier Matcher: Module Header Name -> Inline HTML Comment -> Unchanged Neighbor Slot Anchor
@@ -79,13 +264,11 @@ function matchScripts(oldScripts = [], newScripts = []) {
     if (candidates.length === 1) {
       pair(r, candidates[0], 'moduleName');
     } else if (candidates.length > 1) {
-      // Pick closest index if duplicate module names exist
       candidates.sort((x, y) => Math.abs(x.index - r.index) - Math.abs(y.index - r.index));
       pair(r, candidates[0], 'moduleName');
     }
   }
 
-  // Helper: two files that both explicitly declare DIFFERENT module names must never be paired as modified
   function hasConflictingModuleName(oldEntry, newEntry) {
     return Boolean(
       oldEntry.moduleName &&
@@ -184,60 +367,115 @@ function matchScripts(oldScripts = [], newScripts = []) {
   };
 }
 
-// Fast, memory-safe LCS Unified Diff (prefix/suffix trimming + DP guard)
-function computeUnifiedDiff(oldText, newText, contextLines = 3) {
-  const oldLines = String(oldText ?? '').replace(/\r\n/g, '\n').split('\n');
-  const newLines = String(newText ?? '').replace(/\r\n/g, '\n').split('\n');
-
-  let prefix = 0;
-  const minLen = Math.min(oldLines.length, newLines.length);
-  while (prefix < minLen && oldLines[prefix] === newLines[prefix]) {
-    prefix++;
+// Patience Unique-Line Anchor Splitter (O(N log N) LIS) so large JS files (2,000-15,000 lines)
+// produce exact line-by-line hunks instead of hitting DP cell limits!
+function findPatienceAnchors(oldLines, oStart, oEnd, newLines, nStart, nEnd) {
+  const oldCounts = new Map();
+  const oldPos = new Map();
+  for (let i = oStart; i < oEnd; i++) {
+    const line = oldLines[i];
+    if (!line.trim()) continue;
+    const c = (oldCounts.get(line) || 0) + 1;
+    oldCounts.set(line, c);
+    if (c === 1) oldPos.set(line, i);
   }
 
-  let oldEnd = oldLines.length - 1;
-  let newEnd = newLines.length - 1;
-  while (oldEnd >= prefix && newEnd >= prefix && oldLines[oldEnd] === newLines[newEnd]) {
-    oldEnd--;
-    newEnd--;
+  const newCounts = new Map();
+  const newPos = new Map();
+  for (let j = nStart; j < nEnd; j++) {
+    const line = newLines[j];
+    if (!line.trim()) continue;
+    const c = (newCounts.get(line) || 0) + 1;
+    newCounts.set(line, c);
+    if (c === 1) newPos.set(line, j);
   }
 
-  const midOld = oldLines.slice(prefix, oldEnd + 1);
-  const midNew = newLines.slice(prefix, newEnd + 1);
-
-  if (midOld.length === 0 && midNew.length === 0) {
-    return { addedLines: 0, removedLines: 0, hunks: [], truncated: false };
+  // Collect matched unique pairs in ascending order of oldIdx
+  const pairs = [];
+  for (let i = oStart; i < oEnd; i++) {
+    const line = oldLines[i];
+    if (oldCounts.get(line) === 1 && newCounts.get(line) === 1) {
+      pairs.push({ oi: i, ni: newPos.get(line) });
+    }
   }
 
-  const ops = [];
-  for (let i = 0; i < prefix; i++) {
-    ops.push({ type: 'context', oldNo: i + 1, newNo: i + 1, text: oldLines[i] });
+  if (pairs.length === 0) return [];
+
+  // Longest Increasing Subsequence on `ni` using patience binary search
+  const tailsIdx = []; // index into `pairs`
+  const prevLink = new Int32Array(pairs.length).fill(-1);
+
+  for (let k = 0; k < pairs.length; k++) {
+    const targetNi = pairs[k].ni;
+    let lo = 0;
+    let hi = tailsIdx.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (pairs[tailsIdx[mid]].ni < targetNi) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo > 0) prevLink[k] = tailsIdx[lo - 1];
+    tailsIdx[lo] = k;
   }
 
-  let truncated = false;
+  const lis = [];
+  let cur = tailsIdx[tailsIdx.length - 1];
+  while (cur !== -1) {
+    lis.push(pairs[cur]);
+    cur = prevLink[cur];
+  }
+  lis.reverse();
+  return lis;
+}
+
+function diffRangeOps(oldLines, oStart, oEnd, newLines, nStart, nEnd, ops, state, depth = 0) {
+  // Trim common prefix & suffix within this range
+  let os = oStart;
+  let oe = oEnd;
+  let ns = nStart;
+  let ne = nEnd;
+
+  const prefixOps = [];
+  while (os < oe && ns < ne && oldLines[os] === newLines[ns]) {
+    prefixOps.push({ type: 'context', oldNo: os + 1, newNo: ns + 1, text: oldLines[os] });
+    os++;
+    ns++;
+  }
+
+  const suffixOps = [];
+  while (oe > os && ne > ns && oldLines[oe - 1] === newLines[ne - 1]) {
+    oe--;
+    ne--;
+    suffixOps.push({ type: 'context', oldNo: oe + 1, newNo: ne + 1, text: oldLines[oe] });
+  }
+  suffixOps.reverse();
+
+  for (const op of prefixOps) ops.push(op);
+
+  const m = oe - os;
+  const n = ne - ns;
   const MAX_DP_CELLS = 2_500_000;
 
-  if (midOld.length === 0) {
-    for (let j = 0; j < midNew.length; j++) {
-      ops.push({ type: 'add', oldNo: null, newNo: prefix + j + 1, text: midNew[j] });
+  if (m === 0 && n === 0) {
+    // identical range
+  } else if (m === 0) {
+    for (let j = ns; j < ne; j++) {
+      ops.push({ type: 'add', oldNo: null, newNo: j + 1, text: newLines[j] });
     }
-  } else if (midNew.length === 0) {
-    for (let i = 0; i < midOld.length; i++) {
-      ops.push({ type: 'del', oldNo: prefix + i + 1, newNo: null, text: midOld[i] });
+  } else if (n === 0) {
+    for (let i = os; i < oe; i++) {
+      ops.push({ type: 'del', oldNo: i + 1, newNo: null, text: oldLines[i] });
     }
-  } else if (midOld.length * midNew.length <= MAX_DP_CELLS) {
-    // Classic LCS table on trimmed middle window using compact Int32Array
-    const m = midOld.length;
-    const n = midNew.length;
+  } else if (m * n <= MAX_DP_CELLS) {
     const width = n + 1;
     const dp = new Int32Array((m + 1) * width);
 
     for (let i = m - 1; i >= 0; i--) {
       const rowOffset = i * width;
       const nextRowOffset = (i + 1) * width;
-      const aLine = midOld[i];
+      const aLine = oldLines[os + i];
       for (let j = n - 1; j >= 0; j--) {
-        if (aLine === midNew[j]) {
+        if (aLine === newLines[ns + j]) {
           dp[rowOffset + j] = dp[nextRowOffset + j + 1] + 1;
         } else {
           const down = dp[nextRowOffset + j];
@@ -250,62 +488,91 @@ function computeUnifiedDiff(oldText, newText, contextLines = 3) {
     let i = 0;
     let j = 0;
     while (i < m && j < n) {
-      if (midOld[i] === midNew[j]) {
-        ops.push({ type: 'context', oldNo: prefix + i + 1, newNo: prefix + j + 1, text: midOld[i] });
+      if (oldLines[os + i] === newLines[ns + j]) {
+        ops.push({ type: 'context', oldNo: os + i + 1, newNo: ns + j + 1, text: oldLines[os + i] });
         i++;
         j++;
       } else if (dp[(i + 1) * width + j] >= dp[i * width + (j + 1)]) {
-        ops.push({ type: 'del', oldNo: prefix + i + 1, newNo: null, text: midOld[i] });
+        ops.push({ type: 'del', oldNo: os + i + 1, newNo: null, text: oldLines[os + i] });
         i++;
       } else {
-        ops.push({ type: 'add', oldNo: null, newNo: prefix + j + 1, text: midNew[j] });
+        ops.push({ type: 'add', oldNo: null, newNo: ns + j + 1, text: newLines[ns + j] });
         j++;
       }
     }
     while (i < m) {
-      ops.push({ type: 'del', oldNo: prefix + i + 1, newNo: null, text: midOld[i] });
+      ops.push({ type: 'del', oldNo: os + i + 1, newNo: null, text: oldLines[os + i] });
       i++;
     }
     while (j < n) {
-      ops.push({ type: 'add', oldNo: null, newNo: prefix + j + 1, text: midNew[j] });
+      ops.push({ type: 'add', oldNo: null, newNo: ns + j + 1, text: newLines[ns + j] });
       j++;
     }
   } else {
-    // Fallback for massive rewrites: map exact unique lines to avoid OOM/freeze
-    truncated = true;
-    const cap = 400;
-    const oldSlice = midOld.slice(0, cap);
-    const newSlice = midNew.slice(0, cap);
-    for (let i = 0; i < oldSlice.length; i++) {
-      ops.push({ type: 'del', oldNo: prefix + i + 1, newNo: null, text: oldSlice[i] });
-    }
-    if (midOld.length > cap) {
-      ops.push({
-        type: 'del',
-        oldNo: null,
-        newNo: null,
-        text: `... (${midOld.length - cap} more removed lines omitted due to massive rewrite)`
-      });
-    }
-    for (let j = 0; j < newSlice.length; j++) {
-      ops.push({ type: 'add', oldNo: null, newNo: prefix + j + 1, text: newSlice[j] });
-    }
-    if (midNew.length > cap) {
-      ops.push({
-        type: 'add',
-        oldNo: null,
-        newNo: null,
-        text: `... (${midNew.length - cap} more added lines omitted due to massive rewrite)`
-      });
+    // Large region: split using Patience unique matching anchors
+    const anchors = depth < 6 ? findPatienceAnchors(oldLines, os, oe, newLines, ns, ne) : [];
+    if (anchors.length > 0) {
+      let prevO = os;
+      let prevN = ns;
+      for (const anchor of anchors) {
+        if (anchor.oi > prevO || anchor.ni > prevN) {
+          diffRangeOps(oldLines, prevO, anchor.oi, newLines, prevN, anchor.ni, ops, state, depth + 1);
+        }
+        ops.push({
+          type: 'context',
+          oldNo: anchor.oi + 1,
+          newNo: anchor.ni + 1,
+          text: oldLines[anchor.oi]
+        });
+        prevO = anchor.oi + 1;
+        prevN = anchor.ni + 1;
+      }
+      if (prevO < oe || prevN < ne) {
+        diffRangeOps(oldLines, prevO, oe, newLines, prevN, ne, ops, state, depth + 1);
+      }
+    } else {
+      // Truly massive rewrite with no unique anchor lines: safe capped fallback
+      state.truncated = true;
+      const cap = 400;
+      const oldCap = Math.min(m, cap);
+      const newCap = Math.min(n, cap);
+      for (let i = 0; i < oldCap; i++) {
+        ops.push({ type: 'del', oldNo: os + i + 1, newNo: null, text: oldLines[os + i] });
+      }
+      if (m > cap) {
+        ops.push({
+          type: 'del',
+          oldNo: null,
+          newNo: null,
+          text: `... (${m - cap} more removed lines omitted due to massive rewrite)`
+        });
+      }
+      for (let j = 0; j < newCap; j++) {
+        ops.push({ type: 'add', oldNo: null, newNo: ns + j + 1, text: newLines[ns + j] });
+      }
+      if (n > cap) {
+        ops.push({
+          type: 'add',
+          oldNo: null,
+          newNo: null,
+          text: `... (${n - cap} more added lines omitted due to massive rewrite)`
+        });
+      }
     }
   }
 
-  for (let k = oldEnd + 1; k < oldLines.length; k++) {
-    const newIdx = newEnd + 1 + (k - (oldEnd + 1));
-    ops.push({ type: 'context', oldNo: k + 1, newNo: newIdx + 1, text: oldLines[k] });
-  }
+  for (const op of suffixOps) ops.push(op);
+}
 
-  // Group into unified diff hunks with surrounding contextLines
+// Fast, memory-safe Patience + LCS Unified Diff
+function computeUnifiedDiff(oldText, newText, contextLines = 3) {
+  const oldLines = String(oldText ?? '').replace(/\r\n/g, '\n').split('\n');
+  const newLines = String(newText ?? '').replace(/\r\n/g, '\n').split('\n');
+
+  const ops = [];
+  const state = { truncated: false };
+  diffRangeOps(oldLines, 0, oldLines.length, newLines, 0, newLines.length, ops, state, 0);
+
   let addedLines = 0;
   let removedLines = 0;
   const changeIndices = [];
@@ -320,7 +587,7 @@ function computeUnifiedDiff(oldText, newText, contextLines = 3) {
   }
 
   if (changeIndices.length === 0) {
-    return { addedLines: 0, removedLines: 0, hunks: [], truncated };
+    return { addedLines: 0, removedLines: 0, hunks: [], truncated: state.truncated };
   }
 
   const hunks = [];
@@ -340,7 +607,7 @@ function computeUnifiedDiff(oldText, newText, contextLines = 3) {
   }
   hunks.push(buildHunk(ops.slice(rangeStart, rangeEnd + 1)));
 
-  return { addedLines, removedLines, hunks, truncated };
+  return { addedLines, removedLines, hunks, truncated: state.truncated };
 }
 
 function buildHunk(slice) {
@@ -357,11 +624,18 @@ function buildHunk(slice) {
   };
 }
 
-function extractSignals(diffResult) {
+function extractSignals(diffResult, fileMeta = {}) {
+  if (fileMeta.isGeneratedManifest) return ['Asset Manifest'];
   const tags = new Set();
+  const metaHay = `${fileMeta.label || ''} ${fileMeta.moduleName || ''} ${fileMeta.headerSummary || ''}`;
+  for (const sig of SIGNAL_PATTERNS) {
+    if (sig.re.test(metaHay)) tags.add(sig.tag);
+  }
   for (const hunk of diffResult.hunks || []) {
     for (const line of hunk.lines) {
       if (line.type === 'context') continue;
+      // Ignore single mega-long generated lines
+      if (String(line.text || '').length > 4000) continue;
       for (const sig of SIGNAL_PATTERNS) {
         if (sig.re.test(line.text)) {
           tags.add(sig.tag);
@@ -459,6 +733,16 @@ function matchWatchlistKeywords(diffReport, rawKeywords) {
     }
 
     for (const f of diffReport.modifiedFiles || []) {
+      if (f.isGeneratedManifest) {
+        // Match only against actual added/modified/removed asset paths
+        const assetHit = [
+          ...(f.manifestDiff?.added || []),
+          ...(f.manifestDiff?.modified || []),
+          ...(f.manifestDiff?.removed || [])
+        ].some((a) => String(a.path || '').toLowerCase().includes(kw));
+        if (assetHit) matchedFiles.add(f.label);
+        continue;
+      }
       const metaHay = `${f.label} ${f.moduleName || ''} ${f.comment || ''} ${f.headerSummary || ''}`.toLowerCase();
       if (metaHay.includes(kw)) {
         matchedFiles.add(f.label);
@@ -478,7 +762,7 @@ function matchWatchlistKeywords(diffReport, rawKeywords) {
     }
 
     for (const f of diffReport.addedFiles || []) {
-      const hay = `${f.label} ${f.headerSummary || ''} ${(f.previewLines || []).join(' ')}`.toLowerCase();
+      const hay = `${f.label} ${f.headerSummary || ''} ${(f.analysisLines || f.previewLines || []).join(' ')}`.toLowerCase();
       if (hay.includes(kw)) matchedFiles.add(f.label);
     }
 
@@ -510,13 +794,35 @@ function compareSnapshots(oldSnap, newSnap, store, options = {}) {
     let diff = null;
     let signals = [];
     let codeAvailable = false;
+    let isGeneratedManifest = false;
+    let manifestDiff = null;
 
     if (oldCode !== null && newCode !== null) {
       codeAvailable = true;
-      diff = computeUnifiedDiff(oldCode, newCode, contextLines);
-      signals = extractSignals(diff);
-      totalAddedLines += diff.addedLines;
-      totalRemovedLines += diff.removedLines;
+      const parsedManifest = diffGeneratedManifest(oldCode, newCode);
+      if (parsedManifest) {
+        isGeneratedManifest = true;
+        manifestDiff = {
+          kind: parsedManifest.kind,
+          totalAssets: parsedManifest.totalAssets,
+          added: parsedManifest.added,
+          modified: parsedManifest.modified,
+          removed: parsedManifest.removed
+        };
+        diff = parsedManifest.diff;
+        signals = ['Asset Manifest'];
+        totalAddedLines += diff.addedLines;
+        totalRemovedLines += diff.removedLines;
+      } else {
+        diff = computeUnifiedDiff(oldCode, newCode, contextLines);
+        signals = extractSignals(diff, {
+          label: item.label,
+          moduleName: item.newEntry.moduleName || item.oldEntry.moduleName,
+          headerSummary: item.newEntry.headerSummary || item.oldEntry.headerSummary
+        });
+        totalAddedLines += diff.addedLines;
+        totalRemovedLines += diff.removedLines;
+      }
     }
 
     modifiedFiles.push({
@@ -530,6 +836,8 @@ function compareSnapshots(oldSnap, newSnap, store, options = {}) {
       oldIndex: item.oldEntry.index,
       newIndex: item.newEntry.index,
       codeAvailable,
+      isGeneratedManifest,
+      manifestDiff,
       addedLines: diff ? diff.addedLines : 0,
       removedLines: diff ? diff.removedLines : 0,
       truncated: diff ? diff.truncated : false,
@@ -540,7 +848,7 @@ function compareSnapshots(oldSnap, newSnap, store, options = {}) {
 
   const addedFiles = scriptMatch.added.map(({ entry, label }) => {
     const code = store ? store.readCas(entry.hash) : null;
-    const lines = code !== null ? code.split(/\r?\n/) : [];
+    const lines = code !== null ? code.replace(/\r\n/g, '\n').split('\n') : [];
     totalAddedLines += lines.length;
     return {
       label,
@@ -551,7 +859,8 @@ function compareSnapshots(oldSnap, newSnap, store, options = {}) {
       index: entry.index,
       lineCount: lines.length || entry.lineCount || 0,
       byteLength: entry.byteLength || 0,
-      previewLines: lines.slice(0, 40)
+      previewLines: lines.slice(0, 60),
+      analysisLines: lines.slice(0, 260)
     };
   });
 
@@ -619,7 +928,8 @@ function compareSnapshots(oldSnap, newSnap, store, options = {}) {
       cssCount: (newSnap?.stylesheets || []).length,
       note: newSnap?.note || '',
       notes: Array.isArray(newSnap?.notes) ? newSnap.notes : [],
-      newsUrl: newSnap?.newsUrl || null
+      newsUrl: newSnap?.newsUrl || null,
+      newsArticle: null
     },
     summary: {
       unchangedScripts: scriptMatch.unchangedCount,
@@ -657,6 +967,8 @@ function compareSnapshots(oldSnap, newSnap, store, options = {}) {
 
 module.exports = {
   matchScripts,
+  parseGeneratedAssetManifest,
+  diffGeneratedManifest,
   computeUnifiedDiff,
   extractSignals,
   parseWatchKeywords,

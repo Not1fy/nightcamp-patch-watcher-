@@ -50,6 +50,7 @@ class PatchStore {
     this.casDir = path.join(this.dataDir, 'cas');
     this.reportsDir = path.join(this.dataDir, 'reports');
     this.statePath = path.join(this.dataDir, 'state.json');
+    this.timelinePath = path.join(this.reportsDir, 'timeline.json');
 
     fs.mkdirSync(this.snapshotsDir, { recursive: true });
     fs.mkdirSync(this.casDir, { recursive: true });
@@ -243,6 +244,46 @@ class PatchStore {
     const outPath = path.join(this.reportsDir, safeName);
     atomicWriteFileSync(outPath, String(content ?? ''), false);
     return outPath;
+  }
+
+  loadTimeline() {
+    const candidates = [this.timelinePath, `${this.timelinePath}.backup`];
+    for (const filePath of candidates) {
+      if (!fs.existsSync(filePath)) continue;
+      try {
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        if (Array.isArray(parsed)) {
+          return parsed.sort((a, b) => {
+            const ta = Date.parse(a.date || a.generatedAt || 0) || 0;
+            const tb = Date.parse(b.date || b.generatedAt || 0) || 0;
+            return tb - ta;
+          });
+        }
+      } catch {
+        // try backup
+      }
+    }
+    return [];
+  }
+
+  saveTimeline(entries) {
+    const clean = (Array.isArray(entries) ? entries : [])
+      .filter((e) => e && e.reportFile)
+      .sort((a, b) => {
+        const ta = Date.parse(a.date || a.generatedAt || 0) || 0;
+        const tb = Date.parse(b.date || b.generatedAt || 0) || 0;
+        return tb - ta;
+      })
+      .slice(0, 300);
+    atomicWriteFileSync(this.timelinePath, `${JSON.stringify(clean, null, 2)}\n`, true);
+    return clean;
+  }
+
+  upsertTimelineEntry(entry) {
+    if (!entry || !entry.reportFile) return this.loadTimeline();
+    const list = this.loadTimeline().filter((e) => e.reportFile !== entry.reportFile);
+    list.unshift(entry);
+    return this.saveTimeline(list);
   }
 
   listReports(ext = null) {

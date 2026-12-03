@@ -221,6 +221,75 @@ function findNewsForVersion(newsList, version) {
   return found ? found.url : null;
 }
 
+function decodeHtmlEntities(str) {
+  return String(str || '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_, num) => {
+      const code = Number(num);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    });
+}
+
+function parseNewsArticleHtml(html, url = '') {
+  const raw = String(html || '');
+  const titleMatch = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const h1Match = raw.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  const title = decodeHtmlEntities((h1Match ? h1Match[1] : titleMatch ? titleMatch[1] : '').replace(/<[^>]+>/g, ''))
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Prefer <article> or <main> body when present
+  const bodyMatch =
+    raw.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) ||
+    raw.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i) ||
+    raw.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+
+  let body = bodyMatch ? bodyMatch[1] : raw;
+  body = body
+    .replace(/<(script|style|noscript|svg|nav|header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi, '\n')
+    .replace(/<\/?(?:h[1-6]|p|li|tr|div|section|br|hr)\b[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ');
+
+  const lines = decodeHtmlEntities(body)
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter((l) => l.length >= 2);
+
+  const uniqueLines = [];
+  let prev = '';
+  for (const line of lines) {
+    if (line === prev) continue;
+    prev = line;
+    uniqueLines.push(line);
+    if (uniqueLines.length >= 160) break;
+  }
+
+  return {
+    ok: uniqueLines.length > 0 || Boolean(title),
+    url,
+    title,
+    lines: uniqueLines,
+    text: uniqueLines.join('\n').slice(0, 6500)
+  };
+}
+
+async function fetchNewsArticleText(url) {
+  if (!url || !/^https?:\/\//i.test(url)) {
+    return { ok: false, url: url || '', title: '', lines: [], text: '' };
+  }
+  try {
+    const res = await fetchWithRetry(url, { timeoutMs: 10000, retries: 1 });
+    return parseNewsArticleHtml(res.text, url);
+  } catch (err) {
+    return { ok: false, url, title: '', lines: [], text: '', error: err.message };
+  }
+}
+
 async function fetchNewsSitemap(etag = null) {
   const res = await fetchWithRetry(SITEMAP_URL, { etag });
   if (res.notModified) {
@@ -463,6 +532,8 @@ module.exports = {
   fetchVersionJson,
   fetchRootRedirect,
   fetchNewsSitemap,
+  fetchNewsArticleText,
+  parseNewsArticleHtml,
   fetchBuildIndexHtml,
   parseRootRedirectHtml,
   parseNewsSitemapXml,
