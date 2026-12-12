@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastCheckedAt": "2026-12-12T10:42:02.243Z",
+  "lastCheckedAt": "2026-12-12T10:42:38.272Z",
   "etags": {
     "versionJson": "W/\"d8ae5d8d982ec4276d9740eeb08ec456\"",
     "rootHtml": "\"30feb0666d32a68eb69972da6f80b110\"",
@@ -12,6 +12,7 @@
   "latestOnlineServer": "https://nightfall.nightcamp.app",
   "latestManifestHash": "598e68992dbf765352587d75856406f000268e8da27ddd0c7b523ab5df30b55e",
   "latestNewsUrls": [
+    "https://nightcamp.app/news/patch-0-3-155",
     "https://nightcamp.app/news/patch-0-3-154",
     "https://nightcamp.app/news/patch-0-3-153",
     "https://nightcamp.app/news/patch-0-3-152",
