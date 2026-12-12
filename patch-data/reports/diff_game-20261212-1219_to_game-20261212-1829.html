@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Camp Patch Diff — v0.3.155 → v0.3.155</title>
+<style>
+  :root {
+    --bg: #0b0e17; --surface: #131826; --surface2: #1a2134; --border: #28324a;
+    --text: #e6ecf8; --muted: #8f9bb8; --accent: #7c9cff;
+    --add-bg: rgba(34, 197, 94, 0.14); --add-fg: #6ee7b7;
+    --del-bg: rgba(239, 68, 68, 0.16); --del-fg: #fca5a5;
+    --mod: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.65 system-ui, 'Segoe UI', 'Noto Sans Thai', sans-serif; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }
+  .top-nav { margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .back-link { color: #93c5fd; text-decoration: none; font-weight: 600; font-size: 13.5px; background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; }
+  .back-link:hover { border-color: var(--accent); }
+  header.hero { background: linear-gradient(135deg, #151c31, #1e1635); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 18px; }
+  .hero-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  h1 { margin: 8px 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  h3 { margin: 14px 0 8px; font-size: 14px; color: #cbd5e1; }
+  .meta-line { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+  .badge-official { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+  .badge-silent { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); }
+  .badge-neutral { background: rgba(148,163,184,.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,.3); }
+  .badge-force { background: rgba(244,63,94,.22); color: #fda4af; }
+  .badge-soft { background: rgba(34,197,94,.16); color: #86efac; }
+  .news-btn { display: inline-block; background: var(--accent); color: #091020; text-decoration: none; font-weight: 700; padding: 8px 14px; border-radius: 10px; font-size: 13px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stat-val { font-size: 22px; font-weight: 800; }
+  .stat-lbl { color: var(--muted); font-size: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+  .notes-list, .css-list, .dev-comments { margin: 0; padding-left: 20px; }
+  .notes-list li, .css-list li, .dev-comments li { margin-bottom: 6px; }
+  .dev-comments { list-style: none; padding-left: 0; display: grid; gap: 8px; }
+  .dev-comments li { background: rgba(15,23,42,.55); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #dbeafe; }
+  .ai-card { background: linear-gradient(135deg, rgba(30,27,75,.55), rgba(15,23,42,.85)); border-color: rgba(139,92,246,.45); }
+  .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ai-headline { font-size: 18px; font-weight: 800; color: #f8fafc; margin: 0 0 6px; }
+  .ai-tldr { font-size: 13.5px; color: #c4b5fd; margin: 0 0 14px; }
+  .badge-ai { background: rgba(168,85,247,.25); color: #e9d5ff; border: 1px solid rgba(168,85,247,.5); }
+  .cat-grid { display: grid; gap: 12px; margin-top: 10px; }
+  .cat-card { background: rgba(15,23,42,.75); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; border-left: 4px solid var(--accent); }
+  .cat-card.cat-new { border-left-color: #a855f7; }
+  .cat-card.cat-balance { border-left-color: #f59e0b; }
+  .cat-card.cat-qol { border-left-color: #38bdf8; }
+  .cat-card.cat-bugfix { border-left-color: #22c55e; }
+  .cat-card.cat-silent { border-left-color: #f43f5e; background: rgba(136,19,55,.16); }
+  .cat-card.cat-server { border-left-color: #64748b; }
+  .cat-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cat-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .cat-pill.cat-new { background: rgba(168,85,247,.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,.4); }
+  .cat-pill.cat-balance { background: rgba(245,158,11,.2); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }
+  .cat-pill.cat-qol { background: rgba(56,189,248,.18); color: #bae6fd; border: 1px solid rgba(56,189,248,.38); }
+  .cat-pill.cat-bugfix { background: rgba(34,197,94,.18); color: #bbf7d0; border: 1px solid rgba(34,197,94,.38); }
+  .cat-pill.cat-silent { background: rgba(244,63,94,.22); color: #fecdd3; border: 1px solid rgba(244,63,94,.45); }
+  .cat-pill.cat-server { background: rgba(148,163,184,.18); color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); }
+  .cat-files { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cat-files code { font-size: 11px; background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 5px; color: #94a3b8; }
+  .cat-title { margin: 4px 0 8px; font-size: 15.5px; color: #f8fafc; font-weight: 700; }
+  .cat-bullets { margin: 0; padding-left: 20px; color: #dbe4f4; }
+  .cat-bullets li { margin-bottom: 5px; }
+  .hidden-box { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.38); color: #fef3c7; }
+  .hidden-box ul { margin: 6px 0 0; padding-left: 18px; }
+  .watch-card { border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.06); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .watch-chip { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .toolbar { position: sticky; top: 0; z-index: 20; background: rgba(11,14,23,.92); backdrop-filter: blur(8px); padding: 12px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .toolbar input { flex: 1; min-width: 240px; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 14px; }
+  .btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13px; }
+  .btn.active { border-color: var(--accent); background: rgba(124,156,255,.18); color: #dbe7ff; }
+  .file-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  .file-card > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: var(--surface2); }
+  .file-card > summary::-webkit-details-marker { display: none; }
+  .file-left, .file-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .file-name { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 14px; }
+  .status-dot { display: inline-flex; width: 20px; height: 20px; border-radius: 6px; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+  .dot-mod { background: rgba(251,191,36,.22); color: #fcd34d; }
+  .dot-add { background: rgba(34,197,94,.22); color: #86efac; }
+  .dot-rem { background: rgba(239,68,68,.22); color: #fca5a5; }
+  .tag { background: rgba(168,85,247,.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,.35); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+  .tag-manifest { background: rgba(148,163,184,.16); color: #94a3b8; border-color: rgba(148,163,184,.3); }
+  .meta-chip { background: rgba(148,163,184,.12); color: var(--muted); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; }
+  .stat-add { color: var(--add-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .stat-del { color: var(--del-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .file-desc { padding: 8px 16px 2px; color: #cbd5e1; font-size: 13px; }
+  .hash-bar { padding: 4px 16px 8px; color: var(--muted); font-size: 12px; font-family: ui-monospace, Consolas, monospace; border-bottom: 1px solid var(--border); }
+  .diff-wrap { overflow-x: auto; }
+  table.diff-table { width: 100%; border-collapse: collapse; font: 12.5px/1.5 ui-monospace, Consolas, 'Cascadia Code', monospace; }
+  td.ln { width: 48px; min-width: 48px; text-align: right; padding: 1px 8px; color: #64748b; user-select: none; border-right: 1px solid #1e2638; vertical-align: top; }
+  td.code { padding: 1px 12px; white-space: pre-wrap; word-break: break-word; }
+  .sign { display: inline-block; width: 14px; user-select: none; opacity: 0.85; }
+  tr.hunk-row { background: rgba(124,156,255,.11); color: #a5b4fc; }
+  tr.line-add { background: var(--add-bg); color: var(--add-fg); }
+  tr.line-del { background: var(--del-bg); color: var(--del-fg); }
+  tr.line-ctx { color: #94a3b8; }
+  .empty-note { padding: 14px 16px; color: var(--muted); font-style: italic; }
+  .hidden { display: none !important; }
+  .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .asset-tile { display: flex; flex-direction: column; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-decoration: none; color: var(--text); }
+  .asset-tile:hover { border-color: var(--accent); }
+  .asset-thumb { height: 76px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); border-radius: 8px; overflow: hidden; }
+  .asset-thumb img { max-width: 100%; max-height: 70px; object-fit: contain; image-rendering: pixelated; }
+  .asset-name { font: 11.5px/1.3 ui-monospace, Consolas, monospace; word-break: break-all; color: #dbeafe; }
+  .asset-src { font-size: 11px; color: var(--muted); }
+  table.tweak-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+  table.tweak-table th, table.tweak-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.tweak-table th { color: var(--muted); font-size: 12px; background: var(--surface2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top-nav">
+    <a class="back-link" href="./index.html">← กลับหน้า Timeline รวมอัปเดต</a>
+    <span class="meta-chip">Night Camp Patch Detector v3.0</span>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-top">
+      <div><span class="badge badge-silent">SILENT HOTFIX</span> <span class="badge badge-soft">SOFT UPDATE</span></div>
+      <a class="news-btn" href="https://nightcamp.app/news/patch-0-3-155" target="_blank" rel="noopener noreferrer">📰 ประกาศแพตช์ทางการ ↗</a>
+    </div>
+    <h1>🏕️ Night Camp Patch Diff: v0.3.155 → v0.3.155</h1>
+    <div class="meta-line">
+      <span>Build: <strong>game-20261212-1219</strong> → <strong>game-20261212-1829</strong></span>
+      <span>วันที่อัปเดต: <strong>12 ธ.ค. 2569 18:30:02</strong></span>
+      <span>Server: <code>https://nightfall.nightcamp.app</code></span>
+    </div>
+  </header>
+
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-val" style="color:var(--mod)">4</div><div class="stat-lbl">ไฟล์ JS ที่แก้ไข</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--add-fg)">+0</div><div class="stat-lbl">ไฟล์ JS เพิ่มใหม่</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--del-fg)">-0</div><div class="stat-lbl">ไฟล์ JS ลบออก</div></div>
+    <div class="stat-box"><div class="stat-val"><span class="stat-add">+74</span> / <span class="stat-del">-14</span></div><div class="stat-lbl">บรรทัดโค้ดที่เปลี่ยน</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:#c084fc">14</div><div class="stat-lbl">Datamine Findings</div></div>
+  </div>
+
+  <section class="card ai-card">
+          <div class="ai-head">
+            <h2>🤖 AI เจาะลึกแพตช์ (Deep Code Intelligence)</h2>
+            <span class="badge badge-ai">IMPACT: MEDIUM · gemini-3.8-flash</span>
+          </div>
+          <p class="ai-headline">ฮอตฟิกซ์ 0.3.155 ล็อกสเกลจอมือถือโหมดซูมคนแก่ พร้อมคืนหน้าต่างแนวนอนแบบเดิม</p>
+          <p class="ai-tldr">แก้ปัญหา UI มือถือพังเมื่อเปิดซูมจอ Android, คืนค่าหน้าต่างแนวนอนให้เปิดคู่กันแบบเดิม พร้อมอัปเดตระบบ AUTO ปาร์ตี้</p>
+          <div class="cat-grid"><article class="cat-card cat-silent" data-cat="silent">
+        <div class="cat-top">
+          <span class="cat-pill cat-silent">🕵️ แอบแก้ลับในโค้ด</span>
+          <div class="cat-files"><code>sq/core.js</code><code>mobile.js</code><code>game.js</code></div>
+        </div>
+        <h3 class="cat-title">📱 ปรับแก้ Layout มือถือ &amp; ระบบกันจอพังจากโหมดซูม Android</h3>
+        <ul class="cat-bullets"><li>แก้ปัญหา UI ซ้อนทับกันเมื่อเปิดโหมดขยายหน้าจอ (Display Size / Accessibility Zoom) ของ Android เช่น Pixel 7 ซูม 150% จนจอเหลือ 275x520</li><li>กำหนด Floor View ขนาดหน้าจอขั้นต่ำ: แนวตั้งล็อกที่ 320×560 px และแนวนอนล็อกที่ 640×300 px หากเล็กกว่านี้เบราว์เซอร์จะสเกล viewport ลงอัตโนมัติ ไม่ให้ปุ่มทับกัน</li><li>ปรับค่า deviceDpr ของ Canvas ใน game.js ให้คำนวณร่วมกับ pageScale ป้องกันการเรนเดอร์ภาพล้นหรือผิดสัดส่วน</li><li>ยกเลิก UI Compact แบบเต็มจอบนจอมือถือแนวนอน โดยเปลี่ยนกลับไปใช้หน้าต่างลอยเหมือนก่อนแพตช์ 0.3.154 ทำให้เปิดกระเป๋า (Bag) คู่กับช่องสวมใส่ (Equip) เคียงข้างกันได้ตามเดิม</li></ul>
+      </article><article class="cat-card cat-new" data-cat="new">
+        <div class="cat-top">
+          <span class="cat-pill cat-new">✨ เนื้อหาและระบบใหม่</span>
+          
+        </div>
+        <h3 class="cat-title">🤖 ระบบ AUTO &amp; AUTO Premium ยกเครื่องใหม่</h3>
+        <ul class="cat-bullets"><li>AUTO Premium รองรับการเล่นแบบปาร์ตี้ เลือกรูปแบบการเล่นได้ 5 รูปแบบ โดยหัวตี้ ลูกตี้ และพระ สามารถตั้งค่าพฤติกรรมแยกของตัวเองได้</li><li>รวมหน้าต่าง AUTO เป็น UI เดียว แบ่งออกเป็น 3 แท็บชัดเจน: AUTO ธรรมดา, AUTO Premium และ AUTO อาชีพเสริม</li><li>ปรับปรุงระบบเดินของ AUTO Premium ให้สู้ฝ่ามอนสเตอร์ไปยังจุดฟาร์มเป้าหมายหลังจากวาร์ป แก้ปัญหายืนนิ่งตายกลางดงมอนสเตอร์</li></ul>
+      </article><article class="cat-card cat-qol" data-cat="qol">
+        <div class="cat-top">
+          <span class="cat-pill cat-qol">🛠️ ปรับปรุงระบบ &amp; QoL</span>
+          
+        </div>
+        <h3 class="cat-title">🗺️ ปรับปรุง UI แผนที่ &amp; เมนูลัด 2 แถว</h3>
+        <ul class="cat-bullets"><li>ระบบค้นหาในแผนที่สามารถค้นหาปลายทางข้ามภูมิภาคได้ทันที พร้อมปุ่มกดเดินอัตโนมัติหรือกดวาร์ปจากการ์ดผลลัพธ์</li><li>ปุ่มเมนูปรับให้กดกางออกเป็น 2 แถวได้ในคลิกเดียว ย้ายหมวดดันเจี้ยนขึ้นแถวบน และใส่ไอคอนสีครบทุกปุ่ม</li></ul>
+      </article><article class="cat-card cat-balance" data-cat="balance">
+        <div class="cat-top">
+          <span class="cat-pill cat-balance">⚖️ ปรับสมดุลและตัวเลข</span>
+          
+        </div>
+        <h3 class="cat-title">💎 Season Pass, แฟชั่น Mythic และปรับราคายาบัฟ</h3>
+        <ul class="cat-bullets"><li>เพิ่มปุ่ม &quot;ผ่านทันที&quot; ใน Season Pass ให้ผู้เล่นใช้เพชรข้ามขั้นภารกิจที่กำลังทำอยู่ได้ทันที</li><li>อัปเกรดหางและผ้าคลุมกลุ่มดาวนักล่า (ที่คราฟต์ชุดราชันย์กับป้าเออร์มี) ขึ้นเป็นระดับ Mythic</li><li>ปรับปรุงกราฟิกชุด Dark Santa ทั้ง 4 ชุด ให้มีความคมชัดสูงขึ้นและแสดงผลตรงกับรูปตัวอย่างในร้านค้า</li><li>ปรับราคายาบัฟในร้านค้าใหม่ ให้สอดคล้องกับประสิทธิภาพและระยะเวลาของตัวยา</li></ul>
+      </article><article class="cat-card cat-bugfix" data-cat="bugfix">
+        <div class="cat-top">
+          <span class="cat-pill cat-bugfix">🐛 แก้ไขบั๊ก &amp; เสถียรภาพ</span>
+          
+        </div>
+        <h3 class="cat-title">🛠️ แก้ไขอาการแลคบอสบาโฟเมธ &amp; บั๊ก NPC ลุงโกโก้</h3>
+        <ul class="cat-bullets"><li>แก้ปัญหาอาการกระตุกรุนแรงเมื่อปะทะกับบาโฟเมธร่าง 2 รวมถึงบอสทุกตัวที่มีลูกน้องซัมมอน</li><li>แก้ไขบั๊กโพรงเนื้อหนามเดินติดค้างในแนวหนามของประตู</li><li>แก้ไขปัญหากระดิ่งเรียกลุงโกโก้แล้วไม่สามารถเปิดขายของได้ หรือคลิกแล้วตัวละครค้างจนต้องรีโหลดเกม</li></ul>
+      </article></div>
+          <div class="hidden-box"><strong>🕵️ แอบแก้ลับในโค้ด (Silent / ไม่พบในประกาศทางการ):</strong><ul><li>ใน sq/core.js ล็อกเงื่อนไข compact ให้ทำงานเฉพาะแนวตั้ง (upright) เท่านั้น แนวนอนถูกปลดออกเพื่อให้แสดงผลแบบเดิมตามบรีฟทีมงาน</li><li>เพิ่มฟังก์ชัน floorView() ใน mobile.js คำนวณขอบเขตหน้าจอขั้นต่ำ (แนวตั้ง 320x560, แนวนอน 640x300) เพื่อแก้อาการ UI พังในโหมดซูมผู้สูงอายุของ Android</li><li>ปรับตัวคูณ deviceDpr ใน game.js ให้คำนวณตาม pageScale ป้องกัน Canvas แสดงผลเพี้ยนเมื่อเกิดการย่อสเกลหน้าจอ</li></ul></div>
+        </section>
+  <section class="card watch-card">
+          <h2>⭐ Watchlist Match (คำสำคัญที่ตั้งจับตาไว้)</h2>
+          <div class="chip-row"><span class="watch-chip">⭐ auto (mobile.js)</span></div>
+        </section>
+  
+  <section class="card">
+          <h2>🕵️ Datamine & Spoiler Radar (14 รายการ)</h2>
+          
+          <h3>💬 บันทึก/Comment ของผู้พัฒนาที่แกะได้จากโค้ด (13)</h3>
+                 <ul class="dev-comments"><li><span class="meta-chip">mobile.js</span> <span class="meta-chip">add</span> 150% is 275 x 520 upright and 573 x 220 sideways. The touch layout is laid out in CSS pixels for a phone&#39;s own size (css/sq-touch.css --tu, js/sq/core.js fit&#39;s floor of 0.8), so under it the thumbs lay over the joystick and the HUD&#39;s</li><li><span class="meta-chip">mobile.js</span> <span class="meta-chip">add</span> column, a window&#39;s ✕ went under its title and the map&#39;s zoom buttons past the map (the owner, 12 Dec 2026: &quot;จอมือถือมันเปิด ซูมจอจาก setting android ได้ โหมดที่คนสูงอายุชอบใช้ แล้วทำให้ ui ในเกมมีปัญหา&quot;). Below FLOOR the page is laid out at FLOOR (the</li><li><span class="meta-chip">mobile.js</span> <span class="meta-chip">add</span> viewport meta&#39;s width) and the browser draws it at the scale that fits the glass, so what is drawn is still larger than at 100% and nothing overlaps. A phone at or over FLOOR, a tablet and a PC keep width=device-width at scale 1.</li><li><span class="meta-chip">mobile.js</span> <span class="meta-chip">add</span> No browser spec: checked by hand on phone and tablet screens (the PR&#39;s P-001 waiver, the owner 12 Dec 2026). (CSS px at scale 1, upright and sideways. Upright the smallest phone checked whole, 320 across. Sideways 300 tall, as a</li><li><span class="meta-chip">mobile.js</span> <span class="meta-chip">add</span> phone 740 x 300 at 100% is today, not the 330 of a Pixel 7 at 100%: a floor of 330 drew a zoomed phone sideways as at 100%, and laid out again a phone 300 tall that nobody zoomed; at 300 the zoom still draws it larger, its HUD as a 300 px phone&#39;s)</li><li><span class="meta-chip">mobile.js</span> <span class="meta-chip">add</span> (pageScale: the scale floorView asked the browser for, under 1 only below FLOOR: js/game.js sizes the canvas by it)</li><li><span class="meta-chip">mobile.js</span> <span class="meta-chip">del</span> a phone: no pinch zoom, the notch areas usable</li><li><span class="meta-chip">mobile.js</span> <span class="meta-chip">add</span> a phone: no pinch zoom, the notch areas usable, and never under FLOOR (floorView)</li><li><span class="meta-chip">game.js</span> <span class="meta-chip">add</span> (a phone laid out wider than its glass under page zoom, js/mobile.js floorView: the page is drawn at pageScale, so the canvas takes the glass&#39;s own pixels and no more)</li><li><span class="meta-chip">sq/core.js</span> <span class="meta-chip">add</span> (the phone&#39;s own layout is for a phone held upright only. Sideways the windows float over the game, a part of the screen with the HUD round them, as they did before the phone layout (0.3.154): the owner, 12 Dec 2026, &quot;ถ้าแนวนอน</li><li><span class="meta-chip">sq/core.js</span> <span class="meta-chip">add</span> เน้นเหมือนเดิมให้ได้&quot; and &quot;จอของเดิมมันไม่ได้เต็มจอตั้งแต่แรก แล้วก็ยังมีความสวยงามอยู่ด้วย&quot;)</li><li><span class="meta-chip">sq/core.js</span> <span class="meta-chip">add</span> A window&#39;s phone layout (def.mobile, css/sq-touch.css) as it stands on this screen: upright only (fitViewport). Sideways every window is the one of before the phone layout, the bag and what is worn side by side (row, keepIn).</li><li><span class="meta-chip">sq/core.js</span> <span class="meta-chip">add</span> (turned with the bag open: laid out together again once this fit has run, as the bag&#39;s own mount does)</li></ul>
+          
+          
+        </section>
+  <section class="card">
+          <h2>📋 Patch Notes ทางการ (12)</h2>
+          <ul class="notes-list"><li>AUTO Premium เล่นเป็นปาร์ตี้ได้แล้ว เลือกได้ 5 รูปแบบ หัวตี้ ลูกตี้ และพระตั้งค่าของตัวเองได้</li><li>หน้าต่าง AUTO รวมเป็นหน้าเดียว มีแท็บ AUTO ธรรมดา / AUTO Premium / AUTO อาชีพเสริม</li><li>AUTO Premium วาร์ปไปจุดฟาร์มแล้วสู้ฝ่าไปถึงจุดเอง ไม่ยืนนิ่งกลางมอนแล้ว</li><li>Season Pass มีปุ่ม &quot;ผ่านทันที&quot; ใช้เพชรข้ามขั้นที่กำลังทำอยู่ได้</li><li>หางและผ้าคลุมกลุ่มดาวนักล่าที่ทำชุดราชันย์กับป้าเออร์มี เลื่อนเป็นระดับ Mythic</li><li>ชุด Dark Santa ทั้ง 4 ชุด ใส่แล้วตรงรูปในร้าน และคมชัดขึ้น</li><li>ปุ่มเมนูกางเป็น 2 แถวในคลิกเดียว ดันเจี้ยนย้ายขึ้นแถวบน และทุกปุ่มมีไอคอนสี</li><li>แผนที่ค้นหาปลายทางข้ามภูมิภาคได้ แล้วกดเดินอัตโนมัติหรือวาร์ปจากการ์ดได้ทันที</li><li>มือถือ: หน้าต่างจัดใหม่ให้พอดีทั้งแนวตั้งและแนวนอน ไม่ย่อจนเล็กแล้ว</li><li>แก้: บาโฟเมธร่าง 2 แลค รวมถึงบอสที่มีลูกน้องทุกตัว และโพรงเนื้อหนามจะไม่ติดค้างในแนวหนามของประตูอีก</li><li>ลุงโกโก้ที่เรียกด้วยกระดิ่งขายของไม่ได้ / บางครั้งคลิกแล้วตัวละครค้างจนต้องรีโหลด</li><li>ปรับราคายาบัฟให้เหมาะกับประสิทธิภาพของยา</li></ul>
+        </section>
+  <section class="card"><h2>🎨 CSS Stylesheets ที่เปลี่ยนแปลง (1)</h2><ul class="css-list"><li><span class="status-dot dot-mod">M</span> <code>css/sq-touch.css</code> (62.8 KB → 65.6 KB)</li></ul></section>
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="ค้นหาชื่อไฟล์, ระบบ (เช่น skill, boss, drop, pet, market)..." autocomplete="off">
+    <button class="btn active" data-filter="all">ทั้งหมด (4)</button>
+    <button class="btn" data-filter="modified">แก้ไขโค้ด</button>
+    <button class="btn" data-filter="added">เพิ่มใหม่ (0)</button>
+    <button class="btn" data-filter="removed">ลบออก (0)</button>
+    <button class="btn" data-filter="manifest">Asset Manifest</button>
+    <button class="btn" id="btnExpand">ขยายทั้งหมด</button>
+    <button class="btn" id="btnCollapse">พับทั้งหมด</button>
+  </div>
+
+  <main id="files">
+    
+    <details class="file-card" data-kind="manifest" data-search="the build&#39;s pictures by content (4ed9e404) the build&#39;s pictures by content (tools/online/cas_build.py) asset manifest" >
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">the build&#39;s pictures by content (4ed9e404)</span>
+            <span class="tag tag-manifest">Asset Manifest</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">NC.CAS</span>
+            <span class="stat-add">+1</span>
+            <span class="stat-del">-0</span>
+          </span>
+        </summary>
+        
+        <div class="hash-bar">/cas/328b5c6c0b7c.js → /cas/4ed9e4046b08.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -1,0 +1,1 @@</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">1</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] css/sq-touch.css (e580b1904d3f -&gt; 962686071d46)</td></tr></tbody></table></div>
+      </details>
+<details class="file-card" data-kind="modified" data-search="mobile.js mobile.js the touch hud of a phone or a tablet, held upright or sideways (the user, 2026-09-30: &quot;ทำ hud สำหรับเกม mobile phones and tablets: the thumbs&#39; hud (joystick, attack, the skills round it, the bottles, dash, the lore book&#39;s 7 / 8, the action button), view zoom, auto-aim auto/qol" open>
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">mobile.js</span>
+            <span class="tag">Auto/QoL</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">moduleName</span>
+            <span class="stat-add">+46</span>
+            <span class="stat-del">-7</span>
+          </span>
+        </summary>
+        <div class="file-desc">the touch HUD of a phone or a tablet, held upright or sideways (the user, 2026-09-30: &quot;ทำ hud สำหรับเกม mobile</div>
+        <div class="hash-bar">/cas/d697e93adc97.js → /cas/72e8f7638824.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -52,14 +52,55 @@</td></tr><tr class="line-ctx"><td class="ln">52</td><td class="ln">52</td><td class="code"><span class="sign"> </span>    root.classList.toggle(&#39;mob-land&#39;, want &amp;&amp; !port);</td></tr><tr class="line-ctx"><td class="ln">53</td><td class="ln">53</td><td class="code"><span class="sign"> </span>    if (want !== on) { on = want; root.classList.toggle(&#39;mob&#39;, on); if (built) reset(); }</td></tr><tr class="line-ctx"><td class="ln">54</td><td class="ln">54</td><td class="code"><span class="sign"> </span>    else if (wasPort !== port &amp;&amp; built) reset(); // (turned: no finger is still held on a place the buttons left)</td></tr><tr class="line-del"><td class="ln">55</td><td class="ln"></td><td class="code"><span class="sign">-</span>    if (!on) return;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">55</td><td class="code"><span class="sign">+</span>    if (!on) { if (built) floorView(); return; }</td></tr><tr class="line-ctx"><td class="ln">56</td><td class="ln">56</td><td class="code"><span class="sign"> </span>    const W = cv.width, H = cv.height;</td></tr><tr class="line-ctx"><td class="ln">57</td><td class="ln">57</td><td class="code"><span class="sign"> </span>    game.scale = port ? Math.min(H / 1080, W / 620) : H / 800;</td></tr><tr class="line-ctx"><td class="ln">58</td><td class="ln">58</td><td class="code"><span class="sign"> </span>    game.vw = W / game.scale; game.vh = H / game.scale;</td></tr><tr class="line-ctx"><td class="ln">59</td><td class="ln">59</td><td class="code"><span class="sign"> </span>    const base = Math.min(innerWidth, innerHeight) / 390; // (1 on a phone 390 px across)</td></tr><tr class="line-ctx"><td class="ln">60</td><td class="ln">60</td><td class="code"><span class="sign"> </span>    root.style.setProperty(&#39;--m&#39;, clamp(base, 0.82, 1.7) + &#39;px&#39;);</td></tr><tr class="line-ctx"><td class="ln">61</td><td class="ln">61</td><td class="code"><span class="sign"> </span>    root.style.setProperty(&#39;--u&#39;, (port ? 0.46 : 0.4) * clamp(base, 0.82, 2.2) + &#39;px&#39;);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">62</td><td class="code"><span class="sign">+</span>    if (built) floorView();</td></tr><tr class="line-ctx"><td class="ln">62</td><td class="ln">63</td><td class="code"><span class="sign"> </span>  };</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">64</td><td class="code"><span class="sign">+</span></td></tr><tr class="line-add"><td class="ln"></td><td class="ln">65</td><td class="code"><span class="sign">+</span>  // ---------------- browser zoom and the display size: the smallest screen the touch layout is laid out for ----------------</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">66</td><td class="code"><span class="sign">+</span>  // Chrome&#39;s page zoom (Settings › Accessibility) and Android&#39;s display size give the page a smaller CSS screen: a Pixel 7 at</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">67</td><td class="code"><span class="sign">+</span>  // 150% is 275 x 520 upright and 573 x 220 sideways. The touch layout is laid out in CSS pixels for a phone&#39;s own size</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">68</td><td class="code"><span class="sign">+</span>  // (css/sq-touch.css --tu, js/sq/core.js fit&#39;s floor of 0.8), so under it the thumbs lay over the joystick and the HUD&#39;s</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">69</td><td class="code"><span class="sign">+</span>  // column, a window&#39;s ✕ went under its title and the map&#39;s zoom buttons past the map (the owner, 12 Dec 2026: &quot;จอมือถือมันเปิด</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">70</td><td class="code"><span class="sign">+</span>  // ซูมจอจาก setting android ได้ โหมดที่คนสูงอายุชอบใช้ แล้วทำให้ ui ในเกมมีปัญหา&quot;). Below FLOOR the page is laid out at FLOOR (the</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">71</td><td class="code"><span class="sign">+</span>  // viewport meta&#39;s width) and the browser draws it at the scale that fits the glass, so what is drawn is still larger than at</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">72</td><td class="code"><span class="sign">+</span>  // 100% and nothing overlaps. A phone at or over FLOOR, a tablet and a PC keep width=device-width at scale 1.</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">73</td><td class="code"><span class="sign">+</span>  // No browser spec: checked by hand on phone and tablet screens (the PR&#39;s P-001 waiver, the owner 12 Dec 2026).</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">74</td><td class="code"><span class="sign">+</span>  // (CSS px at scale 1, upright and sideways. Upright the smallest phone checked whole, 320 across. Sideways 300 tall, as a</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">75</td><td class="code"><span class="sign">+</span>  // phone 740 x 300 at 100% is today, not the 330 of a Pixel 7 at 100%: a floor of 330 drew a zoomed phone sideways as at 100%,</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">76</td><td class="code"><span class="sign">+</span>  // and laid out again a phone 300 tall that nobody zoomed; at 300 the zoom still draws it larger, its HUD as a 300 px phone&#39;s)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">77</td><td class="code"><span class="sign">+</span>  const FLOOR = { port: [320, 560], land: [640, 300] };</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">78</td><td class="code"><span class="sign">+</span>  const META_ON = &#39;width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover&#39;;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">79</td><td class="code"><span class="sign">+</span>  const tallest = {}; // (the tallest height each width has shown: the keyboard and the browser&#39;s bar take height and give it back)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">80</td><td class="code"><span class="sign">+</span>  let pageScale = 1, floorW = 0;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">81</td><td class="code"><span class="sign">+</span>  function natural() { // (the page&#39;s size at scale 1, whatever width the meta asks for)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">82</td><td class="code"><span class="sign">+</span>    const v = window.visualViewport, s = v &amp;&amp; v.scale &gt; 0 ? v.scale : 1;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">83</td><td class="code"><span class="sign">+</span>    return [(v ? v.width : innerWidth) * s, (v ? v.height : innerHeight) * s];</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">84</td><td class="code"><span class="sign">+</span>  }</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">85</td><td class="code"><span class="sign">+</span>  function floorView() {</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">86</td><td class="code"><span class="sign">+</span>    const meta = document.querySelector(&#39;meta[name=viewport]&#39;);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">87</td><td class="code"><span class="sign">+</span>    if (!meta) return;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">88</td><td class="code"><span class="sign">+</span>    if (!on) { // (the touch buttons turned off in the settings: the page at the glass&#39;s own width again)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">89</td><td class="code"><span class="sign">+</span>      if (floorW) { floorW = 0; pageScale = 1; meta.content = META_ON; }</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">90</td><td class="code"><span class="sign">+</span>      return;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">91</td><td class="code"><span class="sign">+</span>    }</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">92</td><td class="code"><span class="sign">+</span>    const [nw, nh0] = natural(), key = Math.round(nw);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">93</td><td class="code"><span class="sign">+</span>    if (!typing()) tallest[key] = Math.max(tallest[key] || 0, nh0);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">94</td><td class="code"><span class="sign">+</span>    const nh = tallest[key] || nh0;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">95</td><td class="code"><span class="sign">+</span>    const [fw, fh] = nh &gt; nw ? FLOOR.port : FLOOR.land;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">96</td><td class="code"><span class="sign">+</span>    let W = Math.ceil(Math.max(fw, (nw * fh) / nh));</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">97</td><td class="code"><span class="sign">+</span>    if (W &lt;= nw + 1) W = 0;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">98</td><td class="code"><span class="sign">+</span>    else if (floorW &amp;&amp; Math.abs(W - floorW) &lt;= floorW * 0.03) W = floorW; // (a few pixels of the browser&#39;s bar: no new layout)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">99</td><td class="code"><span class="sign">+</span>    const s = W ? Math.floor((nw / W) * 1000) / 1000 : 1;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">100</td><td class="code"><span class="sign">+</span>    const content = W ? `width=${W}, initial-scale=${s}, minimum-scale=${s}, maximum-scale=${s}, user-scalable=no, viewport-fit=cover` : META_ON;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">101</td><td class="code"><span class="sign">+</span>    floorW = W; pageScale = s;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">102</td><td class="code"><span class="sign">+</span>    if (meta.content !== content) meta.content = content;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">103</td><td class="code"><span class="sign">+</span>  }</td></tr><tr class="line-ctx"><td class="ln">63</td><td class="ln">104</td><td class="code"><span class="sign"> </span>  // the hero lifted clear of the thumbs (world units; game.js adds it to the camera)</td></tr><tr class="line-ctx"><td class="ln">64</td><td class="ln">105</td><td class="code"><span class="sign"> </span>  NC.camShift = function (game) {</td></tr><tr class="line-ctx"><td class="ln">65</td><td class="ln">106</td><td class="code"><span class="sign"> </span>    if (!on) return 0;</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -70,7 +111,8 @@</td></tr><tr class="line-ctx"><td class="ln">70</td><td class="ln">111</td><td class="code"><span class="sign"> </span>    try { localStorage.setItem(KEY, v); } catch (e) { /* storage blocked */ }</td></tr><tr class="line-ctx"><td class="ln">71</td><td class="ln">112</td><td class="code"><span class="sign"> </span>    dispatchEvent(new Event(&#39;resize&#39;)); // (game.js resize -&gt; NC.viewFit)</td></tr><tr class="line-ctx"><td class="ln">72</td><td class="ln">113</td><td class="code"><span class="sign"> </span>  }</td></tr><tr class="line-del"><td class="ln">73</td><td class="ln"></td><td class="code"><span class="sign">-</span>  NC.Mobile = { get on() { return on; }, get port() { return port; }, pref: () =&gt; pref, set: setPref, tapAt: (x, y) =&gt; tapAt(x, y) }; // (tapAt: testing)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">114</td><td class="code"><span class="sign">+</span>  // (pageScale: the scale floorView asked the browser for, under 1 only below FLOOR: js/game.js sizes the canvas by it)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">115</td><td class="code"><span class="sign">+</span>  NC.Mobile = { get on() { return on; }, get port() { return port; }, pref: () =&gt; pref, set: setPref, tapAt: (x, y) =&gt; tapAt(x, y), pageScale: () =&gt; (on ? pageScale : 1) }; // (tapAt: testing)</td></tr><tr class="line-ctx"><td class="ln">74</td><td class="ln">116</td><td class="code"><span class="sign"> </span>  // the Esc menu&#39;s settings (js/menuwin.js)</td></tr><tr class="line-ctx"><td class="ln">75</td><td class="ln">117</td><td class="code"><span class="sign"> </span>  (NC.MENU_SETTINGS = NC.MENU_SETTINGS || []).push({</td></tr><tr class="line-ctx"><td class="ln">76</td><td class="ln">118</td><td class="code"><span class="sign"> </span>    name: &#39;ปุ่มแบบมือถือ&#39;, note: &#39;จอย ปุ่มโจมตี ปุ่มสกิลบนจอ&#39;, opts: [[&#39;auto&#39;, &#39;อัตโนมัติ&#39;], [&#39;on&#39;, &#39;เปิด&#39;], [&#39;off&#39;, &#39;ปิด&#39;]],</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -477,11 +519,8 @@</td></tr><tr class="line-ctx"><td class="ln">477</td><td class="ln">519</td><td class="code"><span class="sign"> </span>  NC.hudInit.around(&#39;mobile&#39;, function (next, game) {</td></tr><tr class="line-ctx"><td class="ln">478</td><td class="ln">520</td><td class="code"><span class="sign"> </span>    next(game);</td></tr><tr class="line-ctx"><td class="ln">479</td><td class="ln">521</td><td class="code"><span class="sign"> </span>    build();</td></tr><tr class="line-del"><td class="ln">480</td><td class="ln"></td><td class="code"><span class="sign">-</span>    if (on) {</td></tr><tr class="line-del"><td class="ln">481</td><td class="ln"></td><td class="code"><span class="sign">-</span>      // a phone: no pinch zoom, the notch areas usable</td></tr><tr class="line-del"><td class="ln">482</td><td class="ln"></td><td class="code"><span class="sign">-</span>      const meta = document.querySelector(&#39;meta[name=viewport]&#39;);</td></tr><tr class="line-del"><td class="ln">483</td><td class="ln"></td><td class="code"><span class="sign">-</span>      if (meta) meta.content = &#39;width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover&#39;;</td></tr><tr class="line-del"><td class="ln">484</td><td class="ln"></td><td class="code"><span class="sign">-</span>    }</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">522</td><td class="code"><span class="sign">+</span>    // a phone: no pinch zoom, the notch areas usable, and never under FLOOR (floorView)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">523</td><td class="code"><span class="sign">+</span>    if (on) floorView();</td></tr><tr class="line-ctx"><td class="ln">485</td><td class="ln">524</td><td class="code"><span class="sign"> </span>  });</td></tr><tr class="line-ctx"><td class="ln">486</td><td class="ln">525</td><td class="code"><span class="sign"> </span>  // (a window opening lets every held key go: its own finger may never come up on the button under the window)</td></tr><tr class="line-ctx"><td class="ln">487</td><td class="ln">526</td><td class="code"><span class="sign"> </span>  NC.hudPanel.around(&#39;mobile&#39;, function (next) { if (built) letGo(); return next(); });</td></tr></tbody></table></div>
+      </details>
+<details class="file-card" data-kind="modified" data-search="game.js game.js main loop: input, camera, update, depth-sorted rendering, night lighting auto/qol" open>
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">game.js</span>
+            <span class="tag">Auto/QoL</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">moduleName</span>
+            <span class="stat-add">+3</span>
+            <span class="stat-del">-1</span>
+          </span>
+        </summary>
+        <div class="file-desc">main loop: input, camera, update, depth-sorted rendering, night lighting</div>
+        <div class="hash-bar">/cas/b9f20bdd9013.js → /cas/54b808e1e4c3.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -58,7 +58,9 @@</td></tr><tr class="line-ctx"><td class="ln">58</td><td class="ln">58</td><td class="code"><span class="sign"> </span>  };</td></tr><tr class="line-ctx"><td class="ln">59</td><td class="ln">59</td><td class="code"><span class="sign"> </span></td></tr><tr class="line-ctx"><td class="ln">60</td><td class="ln">60</td><td class="code"><span class="sign"> </span>  // ---------------- sizing ----------------</td></tr><tr class="line-del"><td class="ln">61</td><td class="ln"></td><td class="code"><span class="sign">-</span>  const deviceDpr = () =&gt; window.devicePixelRatio || 1;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">61</td><td class="code"><span class="sign">+</span>  // (a phone laid out wider than its glass under page zoom, js/mobile.js floorView: the page is drawn at pageScale, so the</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">62</td><td class="code"><span class="sign">+</span>  // canvas takes the glass&#39;s own pixels and no more)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">63</td><td class="code"><span class="sign">+</span>  const deviceDpr = () =&gt; (window.devicePixelRatio || 1) * (NC.Mobile &amp;&amp; NC.Mobile.pageScale ? NC.Mobile.pageScale() : 1);</td></tr><tr class="line-ctx"><td class="ln">62</td><td class="ln">64</td><td class="code"><span class="sign"> </span>  let sizedForDpr = 0; // the devicePixelRatio the canvas was last sized for</td></tr><tr class="line-ctx"><td class="ln">63</td><td class="ln">65</td><td class="code"><span class="sign"> </span>  function resize() {</td></tr><tr class="line-ctx"><td class="ln">64</td><td class="ln">66</td><td class="code"><span class="sign"> </span>    const dpr = (game.dpr = deviceDpr() * (NC.Gfx ? NC.Gfx.res() : 1)); // (js/gfx.js: คุณภาพภาพ draws fewer pixels on a weak machine)</td></tr></tbody></table></div>
+      </details>
+<details class="file-card" data-kind="modified" data-search="sq/core.js sq/core.js the windows of the look the owner picked on 13 nov 2026, built in the game exactly as their boards combat/skill auto/qol pet/rune" open>
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">sq/core.js</span>
+            <span class="tag">Combat/Skill</span><span class="tag">Auto/QoL</span><span class="tag">Pet/Rune</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">moduleName</span>
+            <span class="stat-add">+24</span>
+            <span class="stat-del">-6</span>
+          </span>
+        </summary>
+        <div class="file-desc">the windows of the look the owner picked on 13 Nov 2026, built in the game exactly as their boards</div>
+        <div class="hash-bar">/cas/c8991fb9200c.js → /cas/167c170aaece.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -97,11 +97,14 @@</td></tr><tr class="line-ctx"><td class="ln">97</td><td class="ln">97</td><td class="code"><span class="sign"> </span>  // and leave the HUD&#39;s orientation to mobile.js, which keeps it steady while the user types.</td></tr><tr class="line-ctx"><td class="ln">98</td><td class="ln">98</td><td class="code"><span class="sign"> </span>  function fitViewport() {</td></tr><tr class="line-ctx"><td class="ln">99</td><td class="ln">99</td><td class="code"><span class="sign"> </span>    if (!touch()) { delete root.dataset.compact; return; }</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">100</td><td class="code"><span class="sign">+</span>    // (the phone&#39;s own layout is for a phone held upright only. Sideways the windows float over the game, a part of the</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">101</td><td class="code"><span class="sign">+</span>    // screen with the HUD round them, as they did before the phone layout (0.3.154): the owner, 12 Dec 2026, &quot;ถ้าแนวนอน</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">102</td><td class="code"><span class="sign">+</span>    // เน้นเหมือนเดิมให้ได้&quot; and &quot;จอของเดิมมันไม่ได้เต็มจอตั้งแต่แรก แล้วก็ยังมีความสวยงามอยู่ด้วย&quot;)</td></tr><tr class="line-ctx"><td class="ln">100</td><td class="ln">103</td><td class="code"><span class="sign"> </span>    const upright = document.documentElement.classList.contains(&#39;mob-port&#39;);</td></tr><tr class="line-del"><td class="ln">101</td><td class="ln"></td><td class="code"><span class="sign">-</span>    if (Math.min(window.innerWidth, window.innerHeight) &lt; 600) {</td></tr><tr class="line-del"><td class="ln">102</td><td class="ln"></td><td class="code"><span class="sign">-</span>      const mode = upright ? &#39;portrait&#39; : &#39;landscape&#39;;</td></tr><tr class="line-del"><td class="ln">103</td><td class="ln"></td><td class="code"><span class="sign">-</span>      if (root.dataset.compact !== mode) root.dataset.compact = mode;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">104</td><td class="code"><span class="sign">+</span>    if (upright &amp;&amp; Math.min(window.innerWidth, window.innerHeight) &lt; 600) {</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">105</td><td class="code"><span class="sign">+</span>      if (root.dataset.compact !== &#39;portrait&#39;) root.dataset.compact = &#39;portrait&#39;;</td></tr><tr class="line-ctx"><td class="ln">104</td><td class="ln">106</td><td class="code"><span class="sign"> </span>    } else delete root.dataset.compact;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">107</td><td class="code"><span class="sign">+</span>    sideways();</td></tr><tr class="line-ctx"><td class="ln">105</td><td class="ln">108</td><td class="code"><span class="sign"> </span>    if (!root.style.setProperty) return;</td></tr><tr class="line-ctx"><td class="ln">106</td><td class="ln">109</td><td class="code"><span class="sign"> </span>    const k = SQ.k, viewport = window.visualViewport;</td></tr><tr class="line-ctx"><td class="ln">107</td><td class="ln">110</td><td class="code"><span class="sign"> </span>    const visible = viewport &amp;&amp; viewport.scale &lt;= 1.01 ? viewport : null;</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -115,6 +118,21 @@</td></tr><tr class="line-ctx"><td class="ln">115</td><td class="ln">118</td><td class="code"><span class="sign"> </span>    root.style.setProperty(&#39;--sq-view-h&#39;, Math.max(0, bottom - y) + &#39;px&#39;);</td></tr><tr class="line-ctx"><td class="ln">116</td><td class="ln">119</td><td class="code"><span class="sign"> </span>  }</td></tr><tr class="line-ctx"><td class="ln">117</td><td class="ln">120</td><td class="code"><span class="sign"> </span>  const compact = () =&gt; !!(root &amp;&amp; root.dataset.compact &amp;&amp; touch());</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">121</td><td class="code"><span class="sign">+</span>  // A window&#39;s phone layout (def.mobile, css/sq-touch.css) as it stands on this screen: upright only (fitViewport).</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">122</td><td class="code"><span class="sign">+</span>  // Sideways every window is the one of before the phone layout, the bag and what is worn side by side (row, keepIn).</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">123</td><td class="code"><span class="sign">+</span>  const mobileOf = (w) =&gt; (root &amp;&amp; root.dataset.compact === &#39;portrait&#39; ? w.def.mobile || &#39;&#39; : &#39;&#39;);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">124</td><td class="code"><span class="sign">+</span>  function sideways() {</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">125</td><td class="code"><span class="sign">+</span>    let moved = false;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">126</td><td class="code"><span class="sign">+</span>    for (const w of wins.values()) {</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">127</td><td class="code"><span class="sign">+</span>      if (!w.el || !w.def.mobile) continue;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">128</td><td class="code"><span class="sign">+</span>      const m = mobileOf(w);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">129</td><td class="code"><span class="sign">+</span>      if ((w.el.dataset.mobile || &#39;&#39;) === m) continue;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">130</td><td class="code"><span class="sign">+</span>      if (m) w.el.dataset.mobile = m; else delete w.el.dataset.mobile;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">131</td><td class="code"><span class="sign">+</span>      if (w.def.mobile === &#39;inventory&#39; &amp;&amp; !w.el.hidden) moved = true;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">132</td><td class="code"><span class="sign">+</span>    }</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">133</td><td class="code"><span class="sign">+</span>    // (turned with the bag open: laid out together again once this fit has run, as the bag&#39;s own mount does)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">134</td><td class="code"><span class="sign">+</span>    if (moved) setTimeout(function () { row([&#39;equip&#39;, &#39;bag&#39;]); }, 0);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">135</td><td class="code"><span class="sign">+</span>  }</td></tr><tr class="line-ctx"><td class="ln">118</td><td class="ln">136</td><td class="code"><span class="sign"> </span>  // The screen&#39;s safe area on a touch screen: the page runs to the glass&#39;s edges (index.html viewport-fit=cover), so an</td></tr><tr class="line-ctx"><td class="ln">119</td><td class="ln">137</td><td class="code"><span class="sign"> </span>  // iPhone&#39;s notch, its rounded corners and the home bar, an iPad&#39;s home bar and Safari&#39;s own bars lie over its edges</td></tr><tr class="line-ctx"><td class="ln">120</td><td class="ln">138</td><td class="code"><span class="sign"> </span>  // (env(safe-area-inset-*)). The touch HUD of before kept clear of them (css/mobile.css); the new look stood on the very</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -283,7 +301,7 @@</td></tr><tr class="line-ctx"><td class="ln">283</td><td class="ln">301</td><td class="code"><span class="sign"> </span>  function turnCheck() {</td></tr><tr class="line-ctx"><td class="ln">284</td><td class="ln">302</td><td class="code"><span class="sign"> </span>    if (!root) return;</td></tr><tr class="line-ctx"><td class="ln">285</td><td class="ln">303</td><td class="code"><span class="sign"> </span>    const bag = wins.get(&#39;bag&#39;)?.el, equip = wins.get(&#39;equip&#39;)?.el;</td></tr><tr class="line-del"><td class="ln">286</td><td class="ln"></td><td class="code"><span class="sign">-</span>    const pack = compact() &amp;&amp; bag &amp;&amp; !bag.hidden &amp;&amp; equip &amp;&amp; !equip.hidden ? (+bag.style.zIndex &gt; +equip.style.zIndex ? &#39;bag&#39; : &#39;equip&#39;) : &#39;&#39;;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">304</td><td class="code"><span class="sign">+</span>    const pack = compact() &amp;&amp; bag &amp;&amp; !bag.hidden &amp;&amp; bag.dataset.mobile &amp;&amp; equip &amp;&amp; !equip.hidden ? (+bag.style.zIndex &gt; +equip.style.zIndex ? &#39;bag&#39; : &#39;equip&#39;) : &#39;&#39;;</td></tr><tr class="line-ctx"><td class="ln">287</td><td class="ln">305</td><td class="code"><span class="sign"> </span>    if (root.dataset.pack !== pack) root.dataset.pack = pack;</td></tr><tr class="line-ctx"><td class="ln">288</td><td class="ln">306</td><td class="code"><span class="sign"> </span>    let front = null;</td></tr><tr class="line-ctx"><td class="ln">289</td><td class="ln">307</td><td class="code"><span class="sign"> </span>    if (touch() &amp;&amp; document.documentElement.classList.contains(&#39;mob-port&#39;)) {</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -434,7 +452,7 @@</td></tr><tr class="line-ctx"><td class="ln">434</td><td class="ln">452</td><td class="code"><span class="sign"> </span>      return;</td></tr><tr class="line-ctx"><td class="ln">435</td><td class="ln">453</td><td class="code"><span class="sign"> </span>    }</td></tr><tr class="line-ctx"><td class="ln">436</td><td class="ln">454</td><td class="code"><span class="sign"> </span>    if (!e.target.closest(&#39;.tb&#39;) || e.target.closest(&#39;button, input, a&#39;)) return;</td></tr><tr class="line-del"><td class="ln">437</td><td class="ln"></td><td class="code"><span class="sign">-</span>    if (compact() &amp;&amp; w &amp;&amp; w.def.mobile) return;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">455</td><td class="code"><span class="sign">+</span>    if (compact() &amp;&amp; w &amp;&amp; el.dataset.mobile) return;</td></tr><tr class="line-ctx"><td class="ln">438</td><td class="ln">456</td><td class="code"><span class="sign"> </span>    // dragged by its title bar, in the board&#39;s own pixels</td></tr><tr class="line-ctx"><td class="ln">439</td><td class="ln">457</td><td class="code"><span class="sign"> </span>    const x0 = e.clientX, y0 = e.clientY, l0 = parseFloat(el.style.left) || 0, t0 = parseFloat(el.style.top) || 0, k = SQ.k || 1;</td></tr><tr class="line-ctx"><td class="ln">440</td><td class="ln">458</td><td class="code"><span class="sign"> </span>    const move = (m) =&gt; {</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -462,7 +480,7 @@</td></tr><tr class="line-ctx"><td class="ln">462</td><td class="ln">480</td><td class="code"><span class="sign"> </span>      const el = (w.el = document.createElement(&#39;div&#39;));</td></tr><tr class="line-ctx"><td class="ln">463</td><td class="ln">481</td><td class="code"><span class="sign"> </span>      el.className = &#39;win&#39;;</td></tr><tr class="line-ctx"><td class="ln">464</td><td class="ln">482</td><td class="code"><span class="sign"> </span>      el.dataset.sq = name;</td></tr><tr class="line-del"><td class="ln">465</td><td class="ln"></td><td class="code"><span class="sign">-</span>      if (w.def.mobile) el.dataset.mobile = w.def.mobile;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">483</td><td class="code"><span class="sign">+</span>      if (mobileOf(w)) el.dataset.mobile = mobileOf(w);</td></tr><tr class="line-ctx"><td class="ln">466</td><td class="ln">484</td><td class="code"><span class="sign"> </span>      const at = saved()[name] || w.def.at;</td></tr><tr class="line-ctx"><td class="ln">467</td><td class="ln">485</td><td class="code"><span class="sign"> </span>      if (!saved()[name]) el.dataset.board = &#39;1&#39;; // (at its board&#39;s own place: reach brings it whole into view)</td></tr><tr class="line-ctx"><td class="ln">468</td><td class="ln">486</td><td class="code"><span class="sign"> </span>      el.style.left = at[0] + &#39;px&#39;; el.style.top = at[1] + &#39;px&#39;; el.style.width = w.def.at[2] + &#39;px&#39;;</td></tr></tbody></table></div>
+      </details>
+    
+    
+  </main>
+</div>
+<script>
+(() => {
+  const input = document.getElementById('q');
+  const cards = Array.from(document.querySelectorAll('.file-card'));
+  const filterBtns = Array.from(document.querySelectorAll('.btn[data-filter]'));
+  let activeKind = 'all';
+
+  function applyFilter() {
+    const q = (input.value || '').trim().toLowerCase();
+    for (const card of cards) {
+      const kindOk = activeKind === 'all' || card.dataset.kind === activeKind;
+      const textOk = !q || (card.dataset.search || '').includes(q) || card.textContent.toLowerCase().includes(q);
+      card.classList.toggle('hidden', !(kindOk && textOk));
+    }
+  }
+
+  input.addEventListener('input', applyFilter);
+  for (const btn of filterBtns) {
+    btn.addEventListener('click', () => {
+      activeKind = btn.dataset.filter;
+      filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      applyFilter();
+    });
+  }
+  document.getElementById('btnExpand').addEventListener('click', () => cards.forEach((c) => (c.open = true)));
+  document.getElementById('btnCollapse').addEventListener('click', () => cards.forEach((c) => (c.open = false)));
+})();
+</script>
+</body>
+</html>
