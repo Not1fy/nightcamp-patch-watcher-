@@ -1,5 +1,108 @@
 [
   {
+    "reportFile": "diff_game-20261211-1157_to_game-20261212-1219.html",
+    "mdFile": "diff_game-20261211-1157_to_game-20261212-1219.md",
+    "date": "2026-12-12T05:20:39.282Z",
+    "generatedAt": "2026-12-12T05:26:12.428Z",
+    "patchKind": "official",
+    "force": true,
+    "fromVersion": "0.3.154",
+    "toVersion": "0.3.155",
+    "fromBuild": "game-20261211-1157",
+    "toBuild": "game-20261212-1219",
+    "newsUrl": null,
+    "summary": {
+      "modifiedScripts": 90,
+      "addedScripts": 10,
+      "removedScripts": 0,
+      "totalAddedLines": 17355,
+      "totalRemovedLines": 1708
+    },
+    "watchlist": [
+      "drop",
+      "rune",
+      "market",
+      "auto",
+      "code",
+      "event"
+    ],
+    "notes": [
+      "AUTO Premium เล่นเป็นปาร์ตี้ได้แล้ว เลือกได้ 5 รูปแบบ หัวตี้ ลูกตี้ และพระตั้งค่าของตัวเองได้",
+      "หน้าต่าง AUTO รวมเป็นหน้าเดียว มีแท็บ AUTO ธรรมดา / AUTO Premium / AUTO อาชีพเสริม",
+      "AUTO Premium วาร์ปไปจุดฟาร์มแล้วสู้ฝ่าไปถึงจุดเอง ไม่ยืนนิ่งกลางมอนแล้ว",
+      "Season Pass มีปุ่ม \"ผ่านทันที\" ใช้เพชรข้ามขั้นที่กำลังทำอยู่ได้",
+      "หางและผ้าคลุมกลุ่มดาวนักล่าที่ทำชุดราชันย์กับป้าเออร์มี เลื่อนเป็นระดับ Mythic",
+      "ชุด Dark Santa ทั้ง 4 ชุด ใส่แล้วตรงรูปในร้าน และคมชัดขึ้น",
+      "ปุ่มเมนูกางเป็น 2 แถวในคลิกเดียว ดันเจี้ยนย้ายขึ้นแถวบน และทุกปุ่มมีไอคอนสี",
+      "แผนที่ค้นหาปลายทางข้ามภูมิภาคได้ แล้วกดเดินอัตโนมัติหรือวาร์ปจากการ์ดได้ทันที",
+      "มือถือ: หน้าต่างจัดใหม่ให้พอดีทั้งแนวตั้งและแนวนอน ไม่ย่อจนเล็กแล้ว",
+      "แก้: บาโฟเมธร่าง 2 แลค รวมถึงบอสที่มีลูกน้องทุกตัว และโพรงเนื้อหนามจะไม่ติดค้างในแนวหนามของประตูอีก",
+      "ลุงโกโก้ที่เรียกด้วยกระดิ่งขายของไม่ได้ / บางครั้งคลิกแล้วตัวละครค้างจนต้องรีโหลด",
+      "ปรับราคายาบัฟให้เหมาะกับประสิทธิภาพของยา"
+    ],
+    "ai": null,
+    "numericTweaks": [
+      {
+        "file": "buffpots.js",
+        "key": "price",
+        "oldVal": 1000,
+        "newVal": 10000,
+        "deltaPct": 900
+      },
+      {
+        "file": "autopremium.js",
+        "key": "pack",
+        "oldVal": 4,
+        "newVal": 3,
+        "deltaPct": -25
+      },
+      {
+        "file": "autosmart.js",
+        "key": "packDef",
+        "oldVal": 4,
+        "newVal": 3,
+        "deltaPct": -25
+      },
+      {
+        "file": "autosmart.js",
+        "key": "PULL_MAX",
+        "oldVal": 30,
+        "newVal": 40,
+        "deltaPct": 33.3
+      },
+      {
+        "file": "sq/auto.js",
+        "key": "flex",
+        "oldVal": 1,
+        "newVal": 0,
+        "deltaPct": -100
+      },
+      {
+        "file": "sq/lifeauto.js",
+        "key": "KEY.MAX",
+        "oldVal": 999,
+        "newVal": 9999,
+        "deltaPct": 900.9
+      },
+      {
+        "file": "sq/pickbox.js",
+        "key": "weight",
+        "oldVal": 700,
+        "newVal": 600,
+        "deltaPct": -14.3
+      },
+      {
+        "file": "sq/autoprem.js",
+        "key": "flex",
+        "oldVal": 1,
+        "newVal": 1.2,
+        "deltaPct": 20
+      }
+    ],
+    "newImagesCount": 48,
+    "devCommentsCount": 45
+  },
+  {
     "reportFile": "diff_game-20261209-2114_to_game-20261211-1157.html",
     "mdFile": "diff_game-20261209-2114_to_game-20261211-1157.md",
     "date": "2026-12-11T04:58:31.741Z",
