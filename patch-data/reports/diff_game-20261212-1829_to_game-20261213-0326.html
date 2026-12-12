@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Camp Patch Diff — v0.3.155 → v0.3.155</title>
+<style>
+  :root {
+    --bg: #0b0e17; --surface: #131826; --surface2: #1a2134; --border: #28324a;
+    --text: #e6ecf8; --muted: #8f9bb8; --accent: #7c9cff;
+    --add-bg: rgba(34, 197, 94, 0.14); --add-fg: #6ee7b7;
+    --del-bg: rgba(239, 68, 68, 0.16); --del-fg: #fca5a5;
+    --mod: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.65 system-ui, 'Segoe UI', 'Noto Sans Thai', sans-serif; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }
+  .top-nav { margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .back-link { color: #93c5fd; text-decoration: none; font-weight: 600; font-size: 13.5px; background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; }
+  .back-link:hover { border-color: var(--accent); }
+  header.hero { background: linear-gradient(135deg, #151c31, #1e1635); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 18px; }
+  .hero-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  h1 { margin: 8px 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  h3 { margin: 14px 0 8px; font-size: 14px; color: #cbd5e1; }
+  .meta-line { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+  .badge-official { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+  .badge-silent { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); }
+  .badge-neutral { background: rgba(148,163,184,.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,.3); }
+  .badge-force { background: rgba(244,63,94,.22); color: #fda4af; }
+  .badge-soft { background: rgba(34,197,94,.16); color: #86efac; }
+  .news-btn { display: inline-block; background: var(--accent); color: #091020; text-decoration: none; font-weight: 700; padding: 8px 14px; border-radius: 10px; font-size: 13px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stat-val { font-size: 22px; font-weight: 800; }
+  .stat-lbl { color: var(--muted); font-size: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+  .notes-list, .css-list, .dev-comments { margin: 0; padding-left: 20px; }
+  .notes-list li, .css-list li, .dev-comments li { margin-bottom: 6px; }
+  .dev-comments { list-style: none; padding-left: 0; display: grid; gap: 8px; }
+  .dev-comments li { background: rgba(15,23,42,.55); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #dbeafe; }
+  .ai-card { background: linear-gradient(135deg, rgba(30,27,75,.55), rgba(15,23,42,.85)); border-color: rgba(139,92,246,.45); }
+  .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ai-headline { font-size: 18px; font-weight: 800; color: #f8fafc; margin: 0 0 6px; }
+  .ai-tldr { font-size: 13.5px; color: #c4b5fd; margin: 0 0 14px; }
+  .badge-ai { background: rgba(168,85,247,.25); color: #e9d5ff; border: 1px solid rgba(168,85,247,.5); }
+  .cat-grid { display: grid; gap: 12px; margin-top: 10px; }
+  .cat-card { background: rgba(15,23,42,.75); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; border-left: 4px solid var(--accent); }
+  .cat-card.cat-new { border-left-color: #a855f7; }
+  .cat-card.cat-balance { border-left-color: #f59e0b; }
+  .cat-card.cat-qol { border-left-color: #38bdf8; }
+  .cat-card.cat-bugfix { border-left-color: #22c55e; }
+  .cat-card.cat-silent { border-left-color: #f43f5e; background: rgba(136,19,55,.16); }
+  .cat-card.cat-server { border-left-color: #64748b; }
+  .cat-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cat-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .cat-pill.cat-new { background: rgba(168,85,247,.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,.4); }
+  .cat-pill.cat-balance { background: rgba(245,158,11,.2); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }
+  .cat-pill.cat-qol { background: rgba(56,189,248,.18); color: #bae6fd; border: 1px solid rgba(56,189,248,.38); }
+  .cat-pill.cat-bugfix { background: rgba(34,197,94,.18); color: #bbf7d0; border: 1px solid rgba(34,197,94,.38); }
+  .cat-pill.cat-silent { background: rgba(244,63,94,.22); color: #fecdd3; border: 1px solid rgba(244,63,94,.45); }
+  .cat-pill.cat-server { background: rgba(148,163,184,.18); color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); }
+  .cat-files { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cat-files code { font-size: 11px; background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 5px; color: #94a3b8; }
+  .cat-title { margin: 4px 0 8px; font-size: 15.5px; color: #f8fafc; font-weight: 700; }
+  .cat-bullets { margin: 0; padding-left: 20px; color: #dbe4f4; }
+  .cat-bullets li { margin-bottom: 5px; }
+  .hidden-box { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.38); color: #fef3c7; }
+  .hidden-box ul { margin: 6px 0 0; padding-left: 18px; }
+  .watch-card { border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.06); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .watch-chip { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .toolbar { position: sticky; top: 0; z-index: 20; background: rgba(11,14,23,.92); backdrop-filter: blur(8px); padding: 12px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .toolbar input { flex: 1; min-width: 240px; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 14px; }
+  .btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13px; }
+  .btn.active { border-color: var(--accent); background: rgba(124,156,255,.18); color: #dbe7ff; }
+  .file-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  .file-card > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: var(--surface2); }
+  .file-card > summary::-webkit-details-marker { display: none; }
+  .file-left, .file-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .file-name { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 14px; }
+  .status-dot { display: inline-flex; width: 20px; height: 20px; border-radius: 6px; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+  .dot-mod { background: rgba(251,191,36,.22); color: #fcd34d; }
+  .dot-add { background: rgba(34,197,94,.22); color: #86efac; }
+  .dot-rem { background: rgba(239,68,68,.22); color: #fca5a5; }
+  .tag { background: rgba(168,85,247,.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,.35); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+  .tag-manifest { background: rgba(148,163,184,.16); color: #94a3b8; border-color: rgba(148,163,184,.3); }
+  .meta-chip { background: rgba(148,163,184,.12); color: var(--muted); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; }
+  .stat-add { color: var(--add-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .stat-del { color: var(--del-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .file-desc { padding: 8px 16px 2px; color: #cbd5e1; font-size: 13px; }
+  .hash-bar { padding: 4px 16px 8px; color: var(--muted); font-size: 12px; font-family: ui-monospace, Consolas, monospace; border-bottom: 1px solid var(--border); }
+  .diff-wrap { overflow-x: auto; }
+  table.diff-table { width: 100%; border-collapse: collapse; font: 12.5px/1.5 ui-monospace, Consolas, 'Cascadia Code', monospace; }
+  td.ln { width: 48px; min-width: 48px; text-align: right; padding: 1px 8px; color: #64748b; user-select: none; border-right: 1px solid #1e2638; vertical-align: top; }
+  td.code { padding: 1px 12px; white-space: pre-wrap; word-break: break-word; }
+  .sign { display: inline-block; width: 14px; user-select: none; opacity: 0.85; }
+  tr.hunk-row { background: rgba(124,156,255,.11); color: #a5b4fc; }
+  tr.line-add { background: var(--add-bg); color: var(--add-fg); }
+  tr.line-del { background: var(--del-bg); color: var(--del-fg); }
+  tr.line-ctx { color: #94a3b8; }
+  .empty-note { padding: 14px 16px; color: var(--muted); font-style: italic; }
+  .hidden { display: none !important; }
+  .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .asset-tile { display: flex; flex-direction: column; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-decoration: none; color: var(--text); }
+  .asset-tile:hover { border-color: var(--accent); }
+  .asset-thumb { height: 76px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); border-radius: 8px; overflow: hidden; }
+  .asset-thumb img { max-width: 100%; max-height: 70px; object-fit: contain; image-rendering: pixelated; }
+  .asset-name { font: 11.5px/1.3 ui-monospace, Consolas, monospace; word-break: break-all; color: #dbeafe; }
+  .asset-src { font-size: 11px; color: var(--muted); }
+  table.tweak-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+  table.tweak-table th, table.tweak-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.tweak-table th { color: var(--muted); font-size: 12px; background: var(--surface2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top-nav">
+    <a class="back-link" href="./index.html">← กลับหน้า Timeline รวมอัปเดต</a>
+    <span class="meta-chip">Night Camp Patch Detector v3.0</span>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-top">
+      <div><span class="badge badge-silent">SILENT HOTFIX</span> <span class="badge badge-soft">SOFT UPDATE</span></div>
+      <a class="news-btn" href="https://nightcamp.app/news/patch-0-3-155" target="_blank" rel="noopener noreferrer">📰 ประกาศแพตช์ทางการ ↗</a>
+    </div>
+    <h1>🏕️ Night Camp Patch Diff: v0.3.155 → v0.3.155</h1>
+    <div class="meta-line">
+      <span>Build: <strong>game-20261212-1829</strong> → <strong>game-20261213-0326</strong></span>
+      <span>วันที่อัปเดต: <strong>13 ธ.ค. 2569 03:27:08</strong></span>
+      <span>Server: <code>https://nightfall.nightcamp.app</code></span>
+    </div>
+  </header>
+
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-val" style="color:var(--mod)">3</div><div class="stat-lbl">ไฟล์ JS ที่แก้ไข</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--add-fg)">+0</div><div class="stat-lbl">ไฟล์ JS เพิ่มใหม่</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--del-fg)">-0</div><div class="stat-lbl">ไฟล์ JS ลบออก</div></div>
+    <div class="stat-box"><div class="stat-val"><span class="stat-add">+21</span> / <span class="stat-del">-16</span></div><div class="stat-lbl">บรรทัดโค้ดที่เปลี่ยน</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:#c084fc">8</div><div class="stat-lbl">Datamine Findings</div></div>
+  </div>
+
+  <section class="card ai-card">
+          <div class="ai-head">
+            <h2>🤖 AI เจาะลึกแพตช์ (Deep Code Intelligence)</h2>
+            <span class="badge badge-ai">IMPACT: MEDIUM · gemini-4-hydrogen</span>
+          </div>
+          <p class="ai-headline">อัปเดตเงียบ v0.3.155 เพิ่มปุ่ม &#39;ขายทุกดาว&#39; และตัวเลือก 5 ดาว พร้อมแก้บั๊ก AUTO Premium ขายของ 4 ดาวไม่ได้</p>
+          <p class="ai-tldr">อัปเดตเงียบนอก Patch Notes แก้บั๊กตัวกรอง AUTO Premium ที่ล็อกของ 4 ดาวไว้แม้ตั้งคะแนนเอง และเพิ่มปุ่ม &#39;ขายทุกดาว&#39; (คะแนน 101) กับตัวเลือก 5 ดาว</p>
+          <div class="cat-grid"><article class="cat-card cat-silent" data-cat="silent">
+        <div class="cat-top">
+          <span class="cat-pill cat-silent">🕵️ แอบแก้ลับในโค้ด</span>
+          <div class="cat-files"><code>autopremium.js</code></div>
+        </div>
+        <h3 class="cat-title">🤫 แอบแก้บั๊กตัวกรอง AUTO Premium &amp; เพิ่มโหมด &#39;ขายทุกดาว&#39;</h3>
+        <ul class="cat-bullets"><li>แก้บั๊กที่ระบบบังคับเก็บของ 4 ดาวขึ้นไป (คะแนน 90+) ไว้ตลอดแม้ผู้เล่นจะกรอกคะแนนเอง (คอมเมนต์เดฟระบุปัญหาวันที่ 13 ธ.ค. ว่าตั้ง 99 ก็ยังขาย 4 ดาวไม่ได้) โดยเปลี่ยนเงื่อนไขให้เกณฑ์ 4 ดาวของเกมทำงานเฉพาะตอนตั้งคะแนนเป็น 0 เท่านั้น</li><li>เพิ่มเพดานค่าคะแนนใน RULES.care.score จาก [0, 100, 0] → [0, 101, 0] โดยค่า 101 (STAR_ALL) คือโหมด &#39;ขายทุกดาว&#39; เพื่อขายไอเทมทุกชิ้นโดยไม่เก็บตามคะแนน</li><li>ปรับฟังก์ชัน starOf() ให้คืนค่า -1 (เดิม 0) เมื่อผู้เล่นพิมพ์คะแนนเองนอกช่วงแถบดาวมาตรฐาน เพื่อไม่ให้ปุ่มดาวติดไฮไลต์ผิดปุ่ม</li><li>หมายเหตุ: เป็นแพตช์เงียบ (kind=silent) ภายใน v0.3.155 จึงไม่มีรายการเปลี่ยนแปลงนี้ใน Patch Notes อย่างเป็นทางการ</li></ul>
+      </article><article class="cat-card cat-silent" data-cat="silent">
+        <div class="cat-top">
+          <span class="cat-pill cat-silent">🕵️ แอบแก้ลับในโค้ด</span>
+          <div class="cat-files"><code>autopremium.js</code><code>autocare.js</code></div>
+        </div>
+        <h3 class="cat-title">⭐ อัปเดต UI ตัวกรองดาว 5 ดาว และซิงก์หน้าตั้งค่า AUTO Care</h3>
+        <ul class="cat-bullets"><li>เพิ่มปุ่มเลือก &#39;5 ดาว&#39; ในตัวกรองไม่ขายของอัตโนมัติ (STAR_PICK: [2, 3, 4] → [2, 3, 4, 5]) และเพิ่มปุ่ม &#39;ขายทุกดาว&#39; (ค่าคะแนน 101) ในแถบตัวเลือกเดียวกัน</li><li>เพิ่มข้อความ &#39;หรือคะแนนชิ้น&#39; คั่นระหว่างแถบปุ่มเลือกดาวกับช่องกรอกตัวเลขคะแนนให้เข้าใจง่ายขึ้น</li><li>อัปเดตข้อความคำแนะนำ (STAR_HINT) เป็น &#39;ใช้กับทุกกลุ่ม คะแนน 0 คือเกณฑ์ของเกม (4 ดาวขึ้นไปไม่ขาย) · ขายทุกดาว คือไม่ดูดาว&#39; (เดิมระบุว่า ชิ้น 4 ดาวขึ้นไปไม่ขายเสมอ)</li><li>รวมโค้ดสร้างแถบดาว (starSeg) และคำแนะนำ (STAR_HINT) จาก autopremium.js ส่งต่อให้หน้าจอจัดการ AUTO Care (autocare.js) ใช้งานร่วมกัน</li></ul>
+      </article></div>
+          <div class="hidden-box"><strong>🕵️ แอบแก้ลับในโค้ด (Silent / ไม่พบในประกาศทางการ):</strong><ul><li>แก้บั๊กตัวกรอง AUTO Premium ที่ล็อกไม่ขายของ 4 ดาวขึ้นไปแม้ตั้งคะแนนกรอกเอง (เช่น 99) โดยให้เกณฑ์ 4 ดาวของเกมทำงานเฉพาะตอนคะแนนเป็น 0 (autopremium.js)</li><li>เพิ่มเพดาน RULES.care.score จาก 100 เป็น 101 และเพิ่มปุ่ม &#39;ขายทุกดาว&#39; (คะแนน 101) เพื่อไม่เก็บไอเทมตามคะแนน (autopremium.js, autocare.js)</li><li>เพิ่มตัวเลือกกรอง &#39;5 ดาว&#39; ใน STAR_PICK ([2, 3, 4] -&gt; [2, 3, 4, 5]) และปรับ starOf ให้คืนค่า -1 เมื่อกรอกคะแนนเอง (autopremium.js)</li><li>อัปเดตข้อความคำแนะนำ STAR_HINT และเพิ่มตัวคั่น &#39;หรือคะแนนชิ้น&#39; พร้อมเชื่อม UI ตัวกรองจาก autopremium.js ไปยัง autocare.js</li></ul></div>
+        </section>
+  <section class="card watch-card">
+          <h2>⭐ Watchlist Match (คำสำคัญที่ตั้งจับตาไว้)</h2>
+          <div class="chip-row"><span class="watch-chip">⭐ rune (autopremium.js)</span><span class="watch-chip">⭐ auto (autopremium.js, autocare.js)</span></div>
+        </section>
+  
+  <section class="card">
+          <h2>🕵️ Datamine & Spoiler Radar (8 รายการ)</h2>
+          <h3>⚖️ ตัวเลขสมดุล/ค่าพลังที่เปลี่ยนแปลง (1)</h3>
+                 <div class="diff-wrap"><table class="tweak-table">
+                   <thead><tr><th>ไฟล์</th><th>ค่าพลัง / ตัวแปร</th><th>เดิม</th><th>ใหม่</th><th>Δ%</th></tr></thead>
+                   <tbody><tr><td><code>autopremium.js</code></td><td><code>SC.b.stars</code></td><td>0</td><td class="stat-del">-1</td><td class="stat-del">-</td></tr></tbody>
+                 </table></div>
+          <h3>💬 บันทึก/Comment ของผู้พัฒนาที่แกะได้จากโค้ด (6)</h3>
+                 <ul class="dev-comments"><li><span class="meta-chip">autopremium.js</span> <span class="meta-chip">del</span> stars is the game&#39;s own line (KEEP; 0 in the record), from which the round never sold. starOf: the star a kept line stands for (0: a score typed between two)</li><li><span class="meta-chip">autopremium.js</span> <span class="meta-chip">add</span> stars is the game&#39;s own line (KEEP; 0 in the record), kept while the player sets no line of his own; his line replaces it, and ขายทุกดาว (pill 0) is the line over every score (RULES.care.score&#39;s most: 101), so no piece is kept by its score (13 Dec 2026: a</li><li><span class="meta-chip">autopremium.js</span> <span class="meta-chip">add</span> line of 99 still kept the 4-star pieces and no setting sold one). starOf: the pill a line lights (-1: a score typed between two)</li><li><span class="meta-chip">autopremium.js</span> <span class="meta-chip">add</span> the pills of the line, the one it stands for lit (filterPage, js/autocare.js filter)</li><li><span class="meta-chip">autopremium.js</span> <span class="meta-chip">del</span> (10 Dec 2026, ตัวกรองของ) */ starOf, STAR_PICK, lootF, lootPut, lfFlush, lfStat: () =&gt; ({ pend: !!lfPend, sends: lfSends }), fateRows, xtraRows, gearVerdicts, sellsDear, uniqueAtRisk, neverInfo, pruneNever, xtraRule, runeTierOf, xtraKind: xtraOf,</li><li><span class="meta-chip">autopremium.js</span> <span class="meta-chip">add</span> (10 Dec 2026, ตัวกรองของ) */ starOf, STAR_PICK, starSeg, STAR_HINT, lootF, lootPut, lfFlush, lfStat: () =&gt; ({ pend: !!lfPend, sends: lfSends }), fateRows, xtraRows, gearVerdicts, sellsDear, uniqueAtRisk, neverInfo, pruneNever, xtraRule, runeTierOf, xtraKind: x</li></ul>
+          
+          
+        </section>
+  <section class="card">
+          <h2>📋 Patch Notes ทางการ (12)</h2>
+          <ul class="notes-list"><li>AUTO Premium เล่นเป็นปาร์ตี้ได้แล้ว เลือกได้ 5 รูปแบบ หัวตี้ ลูกตี้ และพระตั้งค่าของตัวเองได้</li><li>หน้าต่าง AUTO รวมเป็นหน้าเดียว มีแท็บ AUTO ธรรมดา / AUTO Premium / AUTO อาชีพเสริม</li><li>AUTO Premium วาร์ปไปจุดฟาร์มแล้วสู้ฝ่าไปถึงจุดเอง ไม่ยืนนิ่งกลางมอนแล้ว</li><li>Season Pass มีปุ่ม &quot;ผ่านทันที&quot; ใช้เพชรข้ามขั้นที่กำลังทำอยู่ได้</li><li>หางและผ้าคลุมกลุ่มดาวนักล่าที่ทำชุดราชันย์กับป้าเออร์มี เลื่อนเป็นระดับ Mythic</li><li>ชุด Dark Santa ทั้ง 4 ชุด ใส่แล้วตรงรูปในร้าน และคมชัดขึ้น</li><li>ปุ่มเมนูกางเป็น 2 แถวในคลิกเดียว ดันเจี้ยนย้ายขึ้นแถวบน และทุกปุ่มมีไอคอนสี</li><li>แผนที่ค้นหาปลายทางข้ามภูมิภาคได้ แล้วกดเดินอัตโนมัติหรือวาร์ปจากการ์ดได้ทันที</li><li>มือถือ: หน้าต่างจัดใหม่ให้พอดีทั้งแนวตั้งและแนวนอน ไม่ย่อจนเล็กแล้ว</li><li>แก้: บาโฟเมธร่าง 2 แลค รวมถึงบอสที่มีลูกน้องทุกตัว และโพรงเนื้อหนามจะไม่ติดค้างในแนวหนามของประตูอีก</li><li>ลุงโกโก้ที่เรียกด้วยกระดิ่งขายของไม่ได้ / บางครั้งคลิกแล้วตัวละครค้างจนต้องรีโหลด</li><li>ปรับราคายาบัฟให้เหมาะกับประสิทธิภาพของยา</li></ul>
+        </section>
+  
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="ค้นหาชื่อไฟล์, ระบบ (เช่น skill, boss, drop, pet, market)..." autocomplete="off">
+    <button class="btn active" data-filter="all">ทั้งหมด (3)</button>
+    <button class="btn" data-filter="modified">แก้ไขโค้ด</button>
+    <button class="btn" data-filter="added">เพิ่มใหม่ (0)</button>
+    <button class="btn" data-filter="removed">ลบออก (0)</button>
+    <button class="btn" data-filter="manifest">Asset Manifest</button>
+    <button class="btn" id="btnExpand">ขยายทั้งหมด</button>
+    <button class="btn" id="btnCollapse">พับทั้งหมด</button>
+  </div>
+
+  <main id="files">
+    
+    <details class="file-card" data-kind="manifest" data-search="the build&#39;s pictures by content (b256d42b) the build&#39;s pictures by content (tools/online/cas_build.py) asset manifest" >
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">the build&#39;s pictures by content (b256d42b)</span>
+            <span class="tag tag-manifest">Asset Manifest</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">NC.CAS</span>
+            <span class="stat-add">+1</span>
+            <span class="stat-del">-0</span>
+          </span>
+        </summary>
+        
+        <div class="hash-bar">/cas/4ed9e4046b08.js → /cas/b256d42be997.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -1,0 +1,1 @@</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">1</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] tools/proto/proto_s2_endict.js (c86c22aca150 -&gt; 305346993f50)</td></tr></tbody></table></div>
+      </details>
+<details class="file-card" data-kind="modified" data-search="autopremium.js autopremium.js auto premium, the pack (the owner&#39;s spec of 12 nov 2026, &quot;สเปก auto premium&quot; round 3). auto itself stays auto premium, the pack (the owner&#39;s spec of 12 nov 2026): potion lines by 5%, the selling round, the walk back after a fall, the auto window&#39;s second tab; closed until the back office&#39;s &quot;autopremium&quot; switch is on economy/trade auto/qol drop/loot pet/rune" open>
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">autopremium.js</span>
+            <span class="tag">Economy/Trade</span><span class="tag">Auto/QoL</span><span class="tag">Drop/Loot</span><span class="tag">Pet/Rune</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">moduleName</span>
+            <span class="stat-add">+17</span>
+            <span class="stat-del">-12</span>
+          </span>
+        </summary>
+        <div class="file-desc">AUTO Premium, the pack (the owner&#39;s spec of 12 Nov 2026, &quot;สเปก AUTO Premium&quot; round 3). AUTO itself stays</div>
+        <div class="hash-bar">/cas/f3cb0ff465e0.js → /cas/599a3c4208bb.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -161,7 +161,7 @@</td></tr><tr class="line-ctx"><td class="ln">161</td><td class="ln">161</td><td class="code"><span class="sign"> </span>    // (reserve 2,000 and keepJunk 200 for a record without them: the owner 10 Dec 2026, &quot;เหรียญที่ห้ามใช้ default 2000&quot;, &quot;เก็บวัสดุมอนไว้ต้มยา default 200&quot;; 0 each before)</td></tr><tr class="line-ctx"><td class="ln">162</td><td class="ln">162</td><td class="code"><span class="sign"> </span>    care: { potN: [1, 300, 5], potPct: [1, 80, 30], slotsN: [0, 30, 5], retry: [1, 120, 15], reserve: [0, 99999999, 2000], keepJunk: [0, 9999, 200], pause: [1, 30, 3],</td></tr><tr class="line-ctx"><td class="ln">163</td><td class="ln">163</td><td class="code"><span class="sign"> </span>      reviveS: [0, 60, 30], lowRest: [30, 100, 80], lowRestS: [10, 600, 60], lowGap: [30, 3600, 90], lowMax: [0, 20, 3], roundMin: [5, 60, 14], walkMin: [1, 30, 5],</td></tr><tr class="line-del"><td class="ln">164</td><td class="ln"></td><td class="code"><span class="sign">-</span>      score: [0, 100, 0], grade: [0, 5, 0],</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">164</td><td class="code"><span class="sign">+</span>      score: [0, 101, 0], grade: [0, 5, 0], // (score 101: over every score, ขายทุกดาว)</td></tr><tr class="line-ctx"><td class="ln">165</td><td class="ln">165</td><td class="code"><span class="sign"> </span>      // (10 Dec 2026, the user: &quot;ตายกี่ครั้งหยุด ... ควรจะแยกออกมาตั้งค่าได้&quot;: the falls that stop AUTO and the minutes they are counted in · s a round</td></tr><tr class="line-ctx"><td class="ln">166</td><td class="ln">166</td><td class="code"><span class="sign"> </span>      // due waits for the monsters on him · the walks of a round that may fail. Their third figures are the rules before that day: RULES.falls,</td></tr><tr class="line-ctx"><td class="ln">167</td><td class="ln">167</td><td class="code"><span class="sign"> </span>      // fallWindow, fightWait, walkFails; but the falls&#39; window, the owner the same day: &quot;หยุดออโต้เมื่อตาย 3 ครั้ง ภายใน 10 นาที&quot;: 10 minutes,</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -704,7 +704,7 @@</td></tr><tr class="line-ctx"><td class="ln">704</td><td class="ln">704</td><td class="code"><span class="sign"> </span>    if (c.bd) return keep(&#39;ผูกตัว&#39;);</td></tr><tr class="line-ctx"><td class="ln">705</td><td class="ln">705</td><td class="code"><span class="sign"> </span>    if (c.lk) return keep(&#39;ล็อก&#39;);</td></tr><tr class="line-ctx"><td class="ln">706</td><td class="ln">706</td><td class="code"><span class="sign"> </span>    if (G.noSale &amp;&amp; G.noSale(c)) return keep(&#39;ขายไม่ได้&#39;);</td></tr><tr class="line-del"><td class="ln">707</td><td class="ln"></td><td class="code"><span class="sign">-</span>    if (NC.ItemScore &amp;&amp; NC.ItemScore.keeps(c.sc)) return keep(&#39;4 ดาวขึ้นไป&#39;); // (คะแนนชิ้น 90+: never sold by the round, js/itemscore.js KEEP)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">707</td><td class="code"><span class="sign">+</span>    if (!(k.score &gt; 0) &amp;&amp; NC.ItemScore &amp;&amp; NC.ItemScore.keeps(c.sc)) return keep(&#39;4 ดาวขึ้นไป&#39;); // (คะแนนชิ้น 90+, js/itemscore.js KEEP: the game&#39;s line while the player sets none; his own is checked below)</td></tr><tr class="line-ctx"><td class="ln">708</td><td class="ln">708</td><td class="code"><span class="sign"> </span>    // (the user, 10 Dec 2026, &quot;ของแม้งก็ขายมั่ว&quot;: a piece a player forged, &quot;ตีโดย&quot;, was sold by its rarity as a drop is; a tainted</td></tr><tr class="line-ctx"><td class="ln">709</td><td class="ln">709</td><td class="code"><span class="sign"> </span>    // one too when he asks; his own score line and colour grade line, each kept from that figure up)</td></tr><tr class="line-ctx"><td class="ln">710</td><td class="ln">710</td><td class="code"><span class="sign"> </span>    if (k.keepMade &amp;&amp; c.by) return keep(&#39;ผู้เล่นตีขึ้น&#39;);</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -921,11 +921,17 @@</td></tr><tr class="line-ctx"><td class="ln">921</td><td class="ln">921</td><td class="code"><span class="sign"> </span>  const RULE_WORDS = [[&#39;sell&#39;, &#39;ขาย&#39;], [&#39;keep&#39;, &#39;เก็บ&#39;], [&#39;&#39;, &#39;ตามราคา&#39;]];</td></tr><tr class="line-ctx"><td class="ln">922</td><td class="ln">922</td><td class="code"><span class="sign"> </span>  // the piece&#39;s stars in the sale filter (10 Dec 2026, the owner: &quot;ตัวกรองของ ทำไมไม่มีกรองระดับดาวไอเท่มด้วย&quot;). The stars are คะแนนชิ้น&#39;s</td></tr><tr class="line-ctx"><td class="ln">923</td><td class="ln">923</td><td class="code"><span class="sign"> </span>  // bands (js/itemscore.js BANDS, 1-5), and the line a piece is kept from is care.score: a star pressed is its band&#39;s least score. Four</td></tr><tr class="line-del"><td class="ln">924</td><td class="ln"></td><td class="code"><span class="sign">-</span>  // stars is the game&#39;s own line (KEEP; 0 in the record), from which the round never sold. starOf: the star a kept line stands for (0: a</td></tr><tr class="line-del"><td class="ln">925</td><td class="ln"></td><td class="code"><span class="sign">-</span>  // score typed between two)</td></tr><tr class="line-del"><td class="ln">926</td><td class="ln"></td><td class="code"><span class="sign">-</span>  const STAR_PICK = [2, 3, 4];</td></tr><tr class="line-del"><td class="ln">927</td><td class="ln"></td><td class="code"><span class="sign">-</span>  const starLine = (n) =&gt; { const SC = NC.ItemScore, b = SC &amp;&amp; n &lt; 4 ? SC.BANDS.find((x) =&gt; x.stars === n) : null; return b ? b.min : 0; };</td></tr><tr class="line-del"><td class="ln">928</td><td class="ln"></td><td class="code"><span class="sign">-</span>  const starOf = (score) =&gt; { const SC = NC.ItemScore, b = SC &amp;&amp; SC.BANDS.find((x) =&gt; x.min === score); return !(score &gt; 0) || (SC &amp;&amp; score === SC.KEEP) ? 4 : b &amp;&amp; STAR_PICK.includes(b.stars) ? b.stars : 0; };</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">924</td><td class="code"><span class="sign">+</span>  // stars is the game&#39;s own line (KEEP; 0 in the record), kept while the player sets no line of his own; his line replaces it, and</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">925</td><td class="code"><span class="sign">+</span>  // ขายทุกดาว (pill 0) is the line over every score (RULES.care.score&#39;s most: 101), so no piece is kept by its score (13 Dec 2026: a</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">926</td><td class="code"><span class="sign">+</span>  // line of 99 still kept the 4-star pieces and no setting sold one). starOf: the pill a line lights (-1: a score typed between two)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">927</td><td class="code"><span class="sign">+</span>  const STAR_PICK = [2, 3, 4, 5], STAR_ALL = RULES.care.score[1];</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">928</td><td class="code"><span class="sign">+</span>  const starLine = (n) =&gt; { const SC = NC.ItemScore, b = SC &amp;&amp; n !== 4 ? SC.BANDS.find((x) =&gt; x.stars === n) : null; return n === 0 ? STAR_ALL : b ? b.min : 0; };</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">929</td><td class="code"><span class="sign">+</span>  const starOf = (score) =&gt; { const SC = NC.ItemScore, b = SC &amp;&amp; SC.BANDS.find((x) =&gt; x.min === score); return !(score &gt; 0) || (SC &amp;&amp; score === SC.KEEP) ? 4 : score === STAR_ALL ? 0 : b &amp;&amp; STAR_PICK.includes(b.stars) ? b.stars : -1; };</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">930</td><td class="code"><span class="sign">+</span>  const STAR_HINT = &#39;ใช้กับทุกกลุ่ม คะแนน 0 คือเกณฑ์ของเกม (4 ดาวขึ้นไปไม่ขาย) · ขายทุกดาว คือไม่ดูดาว&#39;;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">931</td><td class="code"><span class="sign">+</span>  // the pills of the line, the one it stands for lit (filterPage, js/autocare.js filter)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">932</td><td class="code"><span class="sign">+</span>  const starSeg = (esc, score) =&gt; { const SC = NC.ItemScore, on = starOf(score), lit = (n) =&gt; (on === n ? &#39; class=&quot;on&quot;&#39; : &#39;&#39;);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">933</td><td class="code"><span class="sign">+</span>    return SC ? &#39;&lt;span class=&quot;sg c&quot;&gt;&#39; + STAR_PICK.map((n) =&gt; &#39;&lt;span&#39; + lit(n) + &#39; data-ap=&quot;stark&quot; data-ap-v=&quot;&#39; + n + &#39;&quot; title=&quot;&#39; + n + &#39; ดาวขึ้นไปไม่ขาย&quot; aria-label=&quot;&#39; + n + &#39; ดาว&quot;&gt;&#39; + (&#39;&lt;img src=&quot;&#39; + esc(SC.STAR) + &#39;&quot; alt=&quot;&quot;&gt;&#39;).repeat(n) + &#39;&lt;/span&gt;&#39;).join(&#39;&#39;) +</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">934</td><td class="code"><span class="sign">+</span>      &#39;&lt;span&#39; + lit(0) + &#39; data-ap=&quot;stark&quot; data-ap-v=&quot;0&quot;&gt;ขายทุกดาว&lt;/span&gt;&lt;/span&gt;&#39; : &#39;&#39;; };</td></tr><tr class="line-ctx"><td class="ln">929</td><td class="ln">935</td><td class="code"><span class="sign"> </span>  // the page. k: { seg(list of [on, attrs, text]), sw(on, attrs, text), num(name, v, unit), esc, search (bool: a search box) }</td></tr><tr class="line-ctx"><td class="ln">930</td><td class="ln">936</td><td class="code"><span class="sign"> </span>  function filterPage(game, k) {</td></tr><tr class="line-ctx"><td class="ln">931</td><td class="ln">937</td><td class="code"><span class="sign"> </span>    css();</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -942,13 +948,12 @@</td></tr><tr class="line-ctx"><td class="ln">942</td><td class="ln">948</td><td class="code"><span class="sign"> </span>        const tight = (list) =&gt; k.seg(list, { tight: true }), rn = (r) =&gt; ((NC.RARITY || {})[r] || {}).name || r;</td></tr><tr class="line-ctx"><td class="ln">943</td><td class="ln">949</td><td class="code"><span class="sign"> </span>        const rarC = (cur, attrs) =&gt; tight([[!cur, attrs + &#39; data-ap-v=&quot;&quot;&#39;, &#39;ไม่ขาย&#39;]].concat([&#39;common&#39;, &#39;rare&#39;, &#39;epic&#39;, &#39;legend&#39;].map((r) =&gt; [cur === r, attrs + &#39; data-ap-v=&quot;&#39; + r + &#39;&quot;&#39;, rn(r)])));</td></tr><tr class="line-ctx"><td class="ln">944</td><td class="ln">950</td><td class="code"><span class="sign"> </span>        const rowC = (g) =&gt; { const cur = f.rowsBy[g], ns = []; for (let n = rowsLeast(g); n &lt;= RULES.rowsMax; n++) ns.push(n); return tight(ns.map((n) =&gt; [cur === n, &#39;data-ap-rows=&quot;&#39; + n + &#39;&quot; data-ap-g=&quot;&#39; + g + &#39;&quot;&#39;, String(n)]).concat([[cur &gt; RULES.rowsMax, &#39;data-ap-rows=&quot;&#39; + (RULES.rowsMax + 1) + &#39;&quot; data-ap-g=&quot;&#39; + g + &#39;&quot;&#39;, &#39;ขายหมด&#39;]])); };</td></tr><tr class="line-del"><td class="ln">945</td><td class="ln"></td><td class="code"><span class="sign">-</span>        const SC = NC.ItemScore, sNow = starOf(cfg().care.score);</td></tr><tr class="line-del"><td class="ln">946</td><td class="ln"></td><td class="code"><span class="sign">-</span>        const starSeg = SC ? &#39;&lt;span class=&quot;sg c&quot;&gt;&#39; + STAR_PICK.map((n) =&gt; &#39;&lt;span&#39; + (sNow === n ? &#39; class=&quot;on&quot;&#39; : &#39;&#39;) + &#39; data-ap=&quot;stark&quot; data-ap-v=&quot;&#39; + n + &#39;&quot; title=&quot;&#39; + n + &#39; ดาวขึ้นไปไม่ขาย&quot; aria-label=&quot;&#39; + n + &#39; ดาว&quot;&gt;&#39; + (&#39;&lt;img src=&quot;&#39; + esc(SC.STAR) + &#39;&quot; alt=&quot;&quot;&gt;&#39;).repeat(n) + &#39;&lt;/span&gt;&#39;).join(&#39;&#39;) + &#39;&lt;/span&gt;&#39; + k.join(&#39;หรือคะแนนชิ้น&#39;) : &#39;&#39;;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">951</td><td class="code"><span class="sign">+</span>        const stars = NC.ItemScore ? starSeg(esc, cfg().care.score) + k.join(&#39;หรือคะแนนชิ้น&#39;) : &#39;&#39;;</td></tr><tr class="line-ctx"><td class="ln">947</td><td class="ln">952</td><td class="code"><span class="sign"> </span>        body = k.sec(&#39;ขายอุปกรณ์ตามระดับ&#39;, &#39;&#39;, &#39;&lt;span&gt;ชิ้นที่ระดับไม่เกินที่เลือกจะขาย ส่วนชิ้นที่ออปชันถึงจำนวนแถวที่เลือกจะเก็บ&lt;/span&gt;&#39;) +</td></tr><tr class="line-ctx"><td class="ln">948</td><td class="ln">953</td><td class="code"><span class="sign"> </span>          &#39;&lt;div class=&quot;aw-gt&quot;&gt;&lt;div class=&quot;aw-gtr h&quot;&gt;&lt;b&gt;กลุ่ม&lt;/b&gt;&lt;span&gt;ขายถึงระดับ&lt;/span&gt;&lt;span&gt;เก็บชิ้นที่ออปชันตั้งแต่ (แถว)&lt;/span&gt;&lt;/div&gt;&#39; +</td></tr><tr class="line-ctx"><td class="ln">949</td><td class="ln">954</td><td class="code"><span class="sign"> </span>          &#39;&lt;div class=&quot;aw-gtr all&quot;&gt;&lt;b&gt;ทุกกลุ่มเท่ากัน&lt;/b&gt;&#39; + rarC(same == null ? &#39;-&#39; : same, &#39;data-ap=&quot;gearall&quot;&#39;) + &#39;&lt;span&gt;&lt;/span&gt;&lt;/div&gt;&#39; +</td></tr><tr class="line-ctx"><td class="ln">950</td><td class="ln">955</td><td class="code"><span class="sign"> </span>          RULES.groups.map(([g, name]) =&gt; &#39;&lt;div class=&quot;aw-gtr&quot;&gt;&lt;b&gt;&#39; + esc(name) + &#39;&lt;/b&gt;&#39; + rarC(f.gearBy[g], &#39;data-ap=&quot;gby&quot; data-ap-g=&quot;&#39; + g + &#39;&quot;&#39;) + rowC(g) + &#39;&lt;/div&gt;&#39;).join(&#39;&#39;) + &#39;&lt;/div&gt;&#39; +</td></tr><tr class="line-del"><td class="ln">951</td><td class="ln"></td><td class="code"><span class="sign">-</span>          k.row(&#39;ไม่ขายชิ้นที่ดาวตั้งแต่&#39;, starSeg + k.inp(&#39;score&#39;, cfg().care.score, &#39;คะแนน&#39;), { hint: &#39;ใช้กับทุกกลุ่ม ชิ้น 4 ดาวขึ้นไปไม่ขายเสมอ (คะแนน 0 คือใช้เกณฑ์นี้)&#39; }) +</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">956</td><td class="code"><span class="sign">+</span>          k.row(&#39;ไม่ขายชิ้นที่ดาวตั้งแต่&#39;, stars + k.inp(&#39;score&#39;, cfg().care.score, &#39;คะแนน&#39;), { hint: STAR_HINT }) +</td></tr><tr class="line-ctx"><td class="ln">952</td><td class="ln">957</td><td class="code"><span class="sign"> </span>          k.note(&#39;ดาวคือคะแนนของชิ้นเทียบกับชิ้นแบบเดียวกันที่ดรอป ชิ้นที่ไม่มีดาวจะขายตามระดับ · อาวุธมีออปชันอย่างน้อย 2 แถว อาวุธบอสมี 3 แถว · ของยูนีคไม่ขายตามระดับ · ทรงผมและเครื่องมืออาชีพเสริมไม่ขายเสมอ&#39;) +</td></tr><tr class="line-ctx"><td class="ln">953</td><td class="ln">958</td><td class="code"><span class="sign"> </span>          k.sec(&#39;เงื่อนไขเพิ่ม&#39;) +</td></tr><tr class="line-ctx"><td class="ln">954</td><td class="ln">959</td><td class="code"><span class="sign"> </span>          k.sw(f.noJob, &#39;data-ap=&quot;nojob&quot;&#39;, &#39;ขายชิ้นที่อาชีพของตัวนี้ใส่ไม่ได้&#39;, { hint: cfg().care.noJobTop ? &#39;ถึงระดับ&#39; + rn(cfg().care.noJobTop) : &#39;ทุกระดับ รวมตำนาน&#39; }) +</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -4178,7 +4183,7 @@</td></tr><tr class="line-ctx"><td class="ln">4178</td><td class="ln">4183</td><td class="code"><span class="sign"> </span>        }</td></tr><tr class="line-ctx"><td class="ln">4179</td><td class="ln">4184</td><td class="code"><span class="sign"> </span>      } else return false;</td></tr><tr class="line-ctx"><td class="ln">4180</td><td class="ln">4185</td><td class="code"><span class="sign"> </span>    }</td></tr><tr class="line-del"><td class="ln">4181</td><td class="ln"></td><td class="code"><span class="sign">-</span>    else if (d.ap === &#39;stark&#39;) c.care.score = starLine(Number(d.apV)); // (the sale filter&#39;s stars: the band&#39;s least score, 4 the game&#39;s own line)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">4186</td><td class="code"><span class="sign">+</span>    else if (d.ap === &#39;stark&#39;) c.care.score = starLine(Number(d.apV)); // (the sale filter&#39;s stars: the band&#39;s least score, 4 the game&#39;s own line, 0 ขายทุกดาว)</td></tr><tr class="line-ctx"><td class="ln">4182</td><td class="ln">4187</td><td class="code"><span class="sign"> </span>    else if (d.ap === &#39;spotdel&#39;) { const m = d.apV || (savedSpot(game) || {}).map; if (m) delete c.spots[m]; }</td></tr><tr class="line-ctx"><td class="ln">4183</td><td class="ln">4188</td><td class="code"><span class="sign"> </span>    else if (d.ap === &#39;spotgo&#39;) c.go = !c.go;</td></tr><tr class="line-ctx"><td class="ln">4184</td><td class="ln">4189</td><td class="code"><span class="sign"> </span>    else if (d.ap === &#39;stuck&#39;) { c.stuck.on = !c.stuck.on; watchReset(); }</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -4356,7 +4361,7 @@</td></tr><tr class="line-ctx"><td class="ln">4356</td><td class="ln">4361</td><td class="code"><span class="sign"> </span>    /* (10 Dec 2026, รอบกลับเมือง&#39;s page) */ roundNow, roundPlan, roundCost, roundSig, lastRound, roundRun: () =&gt; runSum, filterSells,</td></tr><tr class="line-ctx"><td class="ln">4357</td><td class="ln">4362</td><td class="code"><span class="sign"> </span>    /* (10 Dec 2026, กันค้าง) */ guardNow, guardSig, guardLog: () =&gt; guardLoad(), guardSum: () =&gt; guardSum, guardNote, stuckAct,</td></tr><tr class="line-ctx"><td class="ln">4358</td><td class="ln">4363</td><td class="code"><span class="sign"> </span>    /* (10 Dec 2026, ตายแล้วกลับ) */ fallState, fallCost, fallSig, fallLog, fallSum: () =&gt; fallSum, bankOpen, restNext, backupPlace,</td></tr><tr class="line-del"><td class="ln">4359</td><td class="ln"></td><td class="code"><span class="sign">-</span>    /* (10 Dec 2026, ตัวกรองของ) */ starOf, STAR_PICK, lootF, lootPut, lfFlush, lfStat: () =&gt; ({ pend: !!lfPend, sends: lfSends }), fateRows, xtraRows, gearVerdicts, sellsDear, uniqueAtRisk, neverInfo, pruneNever, xtraRule, runeTierOf, xtraKind: xtraOf,</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">4364</td><td class="code"><span class="sign">+</span>    /* (10 Dec 2026, ตัวกรองของ) */ starOf, STAR_PICK, starSeg, STAR_HINT, lootF, lootPut, lfFlush, lfStat: () =&gt; ({ pend: !!lfPend, sends: lfSends }), fateRows, xtraRows, gearVerdicts, sellsDear, uniqueAtRisk, neverInfo, pruneNever, xtraRule, runeTierOf, xtraKind: xtraOf,</td></tr><tr class="line-ctx"><td class="ln">4360</td><td class="ln">4365</td><td class="code"><span class="sign"> </span>    trip: () =&gt; trip, working, halt, resting: () =&gt; !!again, stopEnds: () =&gt; guardLoad().ends, stopSig, last: () =&gt; last, _set: (o) =&gt; { if (&#39;closed&#39; in o) closed = o.closed; if (&#39;trip&#39; in o) trip = o.trip; if (&#39;falls&#39; in o) falls = o.falls; if (&#39;cameBack&#39; in o) cameBack = o.cameBack; if (&#39;blocked&#39; in o) blocked = o.blocked; if (&#39;again&#39; in o) again = o.again; if (&#39;restsUsed&#39; in o) restsUsed = o.restsUsed; } };</td></tr><tr class="line-ctx"><td class="ln">4361</td><td class="ln">4366</td><td class="code"><span class="sign"> </span>})();</td></tr><tr class="line-ctx"><td class="ln">4362</td><td class="ln">4367</td><td class="code"><span class="sign"> </span></td></tr></tbody></table></div>
+      </details>
+<details class="file-card" data-kind="modified" data-search="autocare.js autocare.js auto premium: what the player sees of the upkeep, and the sets of settings (the user, 10 dec 2026: &quot;ทุกอย่างทำ auto premium (10 dec 2026): the sets of settings and the parts of the pack&#39;s window for the upkeep (the visit to the camp, the potions a round brings, the falls, what the sale never takes); js/autopremium.js decides, js/ economy/trade auto/qol" open>
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">autocare.js</span>
+            <span class="tag">Economy/Trade</span><span class="tag">Auto/QoL</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">moduleName</span>
+            <span class="stat-add">+3</span>
+            <span class="stat-del">-4</span>
+          </span>
+        </summary>
+        <div class="file-desc">AUTO Premium: what the player sees of the upkeep, and the sets of settings (the user, 10 Dec 2026: &quot;ทุกอย่างทำ</div>
+        <div class="hash-bar">/cas/efcc6444e2b7.js → /cas/85dee7410194.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -737,10 +737,9 @@</td></tr><tr class="line-ctx"><td class="ln">737</td><td class="ln">737</td><td class="code"><span class="sign"> </span>      const rarC = (cur, attrs) =&gt; tight([[!cur, attrs + &#39; data-ap-v=&quot;&quot;&#39;, &#39;ไม่ขาย&#39;]].concat([&#39;common&#39;, &#39;rare&#39;, &#39;epic&#39;, &#39;legend&#39;].map((r) =&gt; [cur === r, attrs + &#39; data-ap-v=&quot;&#39; + r + &#39;&quot;&#39;, rar(r)])));</td></tr><tr class="line-ctx"><td class="ln">738</td><td class="ln">738</td><td class="code"><span class="sign"> </span>      const rowC = (g) =&gt; { const cur = s.rowsBy[g], ns = []; for (let n = (R.rowsLeast &amp;&amp; R.rowsLeast[g]) || 1; n &lt;= R.rowsMax; n++) ns.push(n); return tight(ns.map((n) =&gt; [cur === n, &#39;data-ap-rows=&quot;&#39; + n + &#39;&quot; data-ap-g=&quot;&#39; + g + &#39;&quot;&#39;, String(n)]).concat([[cur &gt; R.rowsMax, &#39;data-ap-rows=&quot;&#39; + (R.rowsMax + 1) + &#39;&quot; data-ap-g=&quot;&#39; + g + &#39;&quot;&#39;, &#39;ขายหมด&#39;]])); };</td></tr><tr class="line-ctx"><td class="ln">739</td><td class="ln">739</td><td class="code"><span class="sign"> </span>      const under = (g) =&gt; { const o = cnt[g] || { n: 0, sell: 0 }, to = s.gearBy[g]; return &#39;&lt;small&gt;ในกระเป๋า &#39; + o.n + &#39; · จะขาย &#39; + o.sell + &#39;&lt;/small&gt;&#39; + (to === &#39;legend&#39; ? &#39;&lt;small class=&quot;ft-bad&quot;&gt;ขายถึงตำนาน: ของสำคัญ&lt;/small&gt;&#39; : &#39;&#39;) + (to &amp;&amp; min &amp;&amp; rank[to] &lt; rank[min] ? &#39;&lt;small class=&quot;ft-moot&quot;&gt;ไม่มีผล เพราะระดับนี้ถูกทิ้งบนพื้น&lt;/small&gt;&#39; : &#39;&#39;); };</td></tr><tr class="line-del"><td class="ln">740</td><td class="ln"></td><td class="code"><span class="sign">-</span>      const SC = NC.ItemScore, sNow = AP.starOf ? AP.starOf(k.score) : 0;</td></tr><tr class="line-del"><td class="ln">741</td><td class="ln"></td><td class="code"><span class="sign">-</span>      const starSeg = SC &amp;&amp; AP.STAR_PICK ? &#39;&lt;span class=&quot;sg c&quot;&gt;&#39; + AP.STAR_PICK.map((n) =&gt; &#39;&lt;span&#39; + (sNow === n ? &#39; class=&quot;on&quot;&#39; : &#39;&#39;) + &#39; data-ap=&quot;stark&quot; data-ap-v=&quot;&#39; + n + &#39;&quot; title=&quot;&#39; + n + &#39; ดาวขึ้นไปไม่ขาย&quot; aria-label=&quot;&#39; + n + &#39; ดาว&quot;&gt;&#39; + (&#39;&lt;img src=&quot;&#39; + esc(SC.STAR) + &#39;&quot; alt=&quot;&quot;&gt;&#39;).repeat(n) + &#39;&lt;/span&gt;&#39;).join(&#39;&#39;) + &#39;&lt;/span&gt;&#39; + K.join(&#39;หรือคะแนนชิ้น&#39;) : &#39;&#39;;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">740</td><td class="code"><span class="sign">+</span>      const starSeg = NC.ItemScore &amp;&amp; AP.starSeg ? AP.starSeg(esc, k.score) + K.join(&#39;หรือคะแนนชิ้น&#39;) : &#39;&#39;; // (the pills and the line: js/autopremium.js starSeg)</td></tr><tr class="line-ctx"><td class="ln">742</td><td class="ln">741</td><td class="code"><span class="sign"> </span>      return &#39;&lt;div class=&quot;ft-ord&quot;&gt;&#39; +</td></tr><tr class="line-del"><td class="ln">743</td><td class="ln"></td><td class="code"><span class="sign">-</span>          &#39;&lt;span&gt;&lt;em&gt;1&lt;/em&gt;&lt;b&gt;ไม่ขายเสมอ&lt;/b&gt;ใส่อยู่ · ชิ้นของชุดอาวุธ · ตีบวก · แสงจันทร์ · ผูกตัว · ล็อก · 4 ดาวขึ้นไป · ทรงผม แฟชั่น เครื่องมืออาชีพเสริม&lt;/span&gt;&#39; +</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">742</td><td class="code"><span class="sign">+</span>          &#39;&lt;span&gt;&lt;em&gt;1&lt;/em&gt;&lt;b&gt;ไม่ขายเสมอ&lt;/b&gt;ใส่อยู่ · ชิ้นของชุดอาวุธ · ตีบวก · แสงจันทร์ · ผูกตัว · ล็อก · ทรงผม แฟชั่น เครื่องมืออาชีพเสริม&lt;/span&gt;&#39; +</td></tr><tr class="line-ctx"><td class="ln">744</td><td class="ln">743</td><td class="code"><span class="sign"> </span>          &#39;&lt;span&gt;&lt;em&gt;2&lt;/em&gt;&lt;b&gt;เก็บตามที่ตั้ง&lt;/b&gt;ดาวหรือคะแนน · ออปชันถึงจำนวนแถว · ยูนีค · โชคท็อป · ตีเอง · ต้องสาป · เกรดขัด · ติ๊กออกรายชิ้น&lt;/span&gt;&#39; +</td></tr><tr class="line-ctx"><td class="ln">745</td><td class="ln">744</td><td class="code"><span class="sign"> </span>          &#39;&lt;span&gt;&lt;em&gt;3&lt;/em&gt;&lt;b&gt;ที่เหลือ ขายเมื่อเข้าข้อใดข้อหนึ่ง&lt;/b&gt;ระดับไม่เกินเกณฑ์ของกลุ่ม · อาชีพใส่ไม่ได้ · เลเวลต่ำกว่าตัวเรา&lt;/span&gt;&lt;/div&gt;&#39; +</td></tr><tr class="line-ctx"><td class="ln">746</td><td class="ln">745</td><td class="code"><span class="sign"> </span>        (F ? K.sec(&#39;ทิ้งบนพื้น&#39;, &#39;&#39;, &#39;&lt;span&gt;ใช้กับทุกกลุ่ม ส่วนวัตถุดิบตั้งที่แท็บวัตถุดิบ&lt;/span&gt;&#39;) + dropSw +</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -754,7 +753,7 @@</td></tr><tr class="line-ctx"><td class="ln">754</td><td class="ln">753</td><td class="code"><span class="sign"> </span>        (s.noJob ? K.row(&#39;ขายได้ถึงระดับ&#39;, K.seg([[&#39;common&#39;, rar(&#39;common&#39;)], [&#39;rare&#39;, rar(&#39;rare&#39;)], [&#39;epic&#39;, rar(&#39;epic&#39;)], [&#39;&#39;, &#39;ทุกระดับ&#39;]].map(([v, t]) =&gt; [k.noJobTop === v, &#39;data-ap=&quot;nojobtop&quot; data-ap-v=&quot;&#39; + v + &#39;&quot;&#39;, t])), { kid: true }) : &#39;&#39;) +</td></tr><tr class="line-ctx"><td class="ln">755</td><td class="ln">754</td><td class="code"><span class="sign"> </span>        K.row(&#39;ขายชิ้นที่เลเวลใส่ต่ำกว่าเลเวลตัวเรา&#39;, K.inp(&#39;lvb&#39;, s.lvBelow, &#39;เลเวล&#39;), { hint: &#39;ตั้ง 0 คือไม่ใช้ ระดับตำนานไม่ขายด้วยข้อนี้&#39; }) +</td></tr><tr class="line-ctx"><td class="ln">756</td><td class="ln">755</td><td class="code"><span class="sign"> </span>        K.sec(&#39;เก็บตามที่ตั้ง&#39;, &#39;&#39;, &#39;&lt;span&gt;ชนะทุกข้อของ &quot;ขายเมื่อ&quot;&lt;/span&gt;&#39;) +</td></tr><tr class="line-del"><td class="ln">757</td><td class="ln"></td><td class="code"><span class="sign">-</span>        K.row(&#39;ไม่ขายชิ้นที่ดาวตั้งแต่&#39;, starSeg + K.inp(&#39;score&#39;, k.score, &#39;คะแนน&#39;), { hint: &#39;ใช้กับทุกกลุ่ม ชิ้น 4 ดาวขึ้นไปไม่ขายเสมอ (คะแนน 0 คือใช้เกณฑ์นี้) · ดาวคือคะแนนของชิ้นเทียบกับชิ้นแบบเดียวกันที่ดรอป&#39; }) +</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">756</td><td class="code"><span class="sign">+</span>        K.row(&#39;ไม่ขายชิ้นที่ดาวตั้งแต่&#39;, starSeg + K.inp(&#39;score&#39;, k.score, &#39;คะแนน&#39;), { hint: (AP.STAR_HINT || &#39;&#39;) + &#39; · ดาวคือคะแนนของชิ้นเทียบกับชิ้นแบบเดียวกันที่ดรอป&#39; }) +</td></tr><tr class="line-ctx"><td class="ln">758</td><td class="ln">757</td><td class="code"><span class="sign"> </span>        K.sw(s.noUnique, &#39;data-ap=&quot;nounique&quot;&#39;, &#39;ไม่ขายของยูนีคทุกกรณี&#39;, { hint: s.noUnique ? &#39;ของยูนีคไม่ถูกขายด้วยกฎข้อใดเลย&#39; : AP.uniqueAtRisk &amp;&amp; AP.uniqueAtRisk(s) ? &#39;[[ปิดอยู่ กฎ &quot;ขายชิ้นที่อาชีพใส่ไม่ได้&quot; ที่ตั้งไว้จึงขายยูนีคของอาชีพอื่นได้]]&#39; : &#39;ปิดอยู่ แต่ตอนนี้ยังไม่มีกฎที่ขายยูนีคได้ จะขายได้เมื่อเปิด &quot;ขายชิ้นที่อาชีพใส่ไม่ได้&quot; ถึงระดับตำนาน&#39; }) +</td></tr><tr class="line-ctx"><td class="ln">759</td><td class="ln">758</td><td class="code"><span class="sign"> </span>        K.sw(s.keepLuck, &#39;data-ap=&quot;keepluck&quot;&#39;, &#39;เก็บชิ้นที่โชคท็อป&#39;, { hint: &#39;ไม่ขาย แม้ระดับจะอยู่ในรายการขาย&#39; }) +</td></tr><tr class="line-ctx"><td class="ln">760</td><td class="ln">759</td><td class="code"><span class="sign"> </span>        K.sw(k.keepMade, care(&#39;keepMade&#39;), &#39;เก็บอุปกรณ์ที่ผู้เล่นตีขึ้น&#39;, { hint: &#39;ชิ้นที่มีชื่อคนตี&#39; }) +</td></tr></tbody></table></div>
+      </details>
+    
+    
+  </main>
+</div>
+<script>
+(() => {
+  const input = document.getElementById('q');
+  const cards = Array.from(document.querySelectorAll('.file-card'));
+  const filterBtns = Array.from(document.querySelectorAll('.btn[data-filter]'));
+  let activeKind = 'all';
+
+  function applyFilter() {
+    const q = (input.value || '').trim().toLowerCase();
+    for (const card of cards) {
+      const kindOk = activeKind === 'all' || card.dataset.kind === activeKind;
+      const textOk = !q || (card.dataset.search || '').includes(q) || card.textContent.toLowerCase().includes(q);
+      card.classList.toggle('hidden', !(kindOk && textOk));
+    }
+  }
+
+  input.addEventListener('input', applyFilter);
+  for (const btn of filterBtns) {
+    btn.addEventListener('click', () => {
+      activeKind = btn.dataset.filter;
+      filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      applyFilter();
+    });
+  }
+  document.getElementById('btnExpand').addEventListener('click', () => cards.forEach((c) => (c.open = true)));
+  document.getElementById('btnCollapse').addEventListener('click', () => cards.forEach((c) => (c.open = false)));
+})();
+</script>
+</body>
+</html>
