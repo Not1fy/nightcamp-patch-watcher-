@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Camp Patch Diff — v0.3.155 → v0.3.155</title>
+<style>
+  :root {
+    --bg: #0b0e17; --surface: #131826; --surface2: #1a2134; --border: #28324a;
+    --text: #e6ecf8; --muted: #8f9bb8; --accent: #7c9cff;
+    --add-bg: rgba(34, 197, 94, 0.14); --add-fg: #6ee7b7;
+    --del-bg: rgba(239, 68, 68, 0.16); --del-fg: #fca5a5;
+    --mod: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.65 system-ui, 'Segoe UI', 'Noto Sans Thai', sans-serif; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }
+  .top-nav { margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .back-link { color: #93c5fd; text-decoration: none; font-weight: 600; font-size: 13.5px; background: var(--surface); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; }
+  .back-link:hover { border-color: var(--accent); }
+  header.hero { background: linear-gradient(135deg, #151c31, #1e1635); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 18px; }
+  .hero-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  h1 { margin: 8px 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  h3 { margin: 14px 0 8px; font-size: 14px; color: #cbd5e1; }
+  .meta-line { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+  .badge-official { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+  .badge-silent { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); }
+  .badge-neutral { background: rgba(148,163,184,.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,.3); }
+  .badge-force { background: rgba(244,63,94,.22); color: #fda4af; }
+  .badge-soft { background: rgba(34,197,94,.16); color: #86efac; }
+  .news-btn { display: inline-block; background: var(--accent); color: #091020; text-decoration: none; font-weight: 700; padding: 8px 14px; border-radius: 10px; font-size: 13px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stat-val { font-size: 22px; font-weight: 800; }
+  .stat-lbl { color: var(--muted); font-size: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+  .notes-list, .css-list, .dev-comments { margin: 0; padding-left: 20px; }
+  .notes-list li, .css-list li, .dev-comments li { margin-bottom: 6px; }
+  .dev-comments { list-style: none; padding-left: 0; display: grid; gap: 8px; }
+  .dev-comments li { background: rgba(15,23,42,.55); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #dbeafe; }
+  .ai-card { background: linear-gradient(135deg, rgba(30,27,75,.55), rgba(15,23,42,.85)); border-color: rgba(139,92,246,.45); }
+  .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ai-headline { font-size: 18px; font-weight: 800; color: #f8fafc; margin: 0 0 6px; }
+  .ai-tldr { font-size: 13.5px; color: #c4b5fd; margin: 0 0 14px; }
+  .badge-ai { background: rgba(168,85,247,.25); color: #e9d5ff; border: 1px solid rgba(168,85,247,.5); }
+  .cat-grid { display: grid; gap: 12px; margin-top: 10px; }
+  .cat-card { background: rgba(15,23,42,.75); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; border-left: 4px solid var(--accent); }
+  .cat-card.cat-new { border-left-color: #a855f7; }
+  .cat-card.cat-balance { border-left-color: #f59e0b; }
+  .cat-card.cat-qol { border-left-color: #38bdf8; }
+  .cat-card.cat-bugfix { border-left-color: #22c55e; }
+  .cat-card.cat-silent { border-left-color: #f43f5e; background: rgba(136,19,55,.16); }
+  .cat-card.cat-server { border-left-color: #64748b; }
+  .cat-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cat-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .cat-pill.cat-new { background: rgba(168,85,247,.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,.4); }
+  .cat-pill.cat-balance { background: rgba(245,158,11,.2); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }
+  .cat-pill.cat-qol { background: rgba(56,189,248,.18); color: #bae6fd; border: 1px solid rgba(56,189,248,.38); }
+  .cat-pill.cat-bugfix { background: rgba(34,197,94,.18); color: #bbf7d0; border: 1px solid rgba(34,197,94,.38); }
+  .cat-pill.cat-silent { background: rgba(244,63,94,.22); color: #fecdd3; border: 1px solid rgba(244,63,94,.45); }
+  .cat-pill.cat-server { background: rgba(148,163,184,.18); color: #e2e8f0; border: 1px solid rgba(148,163,184,.35); }
+  .cat-files { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cat-files code { font-size: 11px; background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 5px; color: #94a3b8; }
+  .cat-title { margin: 4px 0 8px; font-size: 15.5px; color: #f8fafc; font-weight: 700; }
+  .cat-bullets { margin: 0; padding-left: 20px; color: #dbe4f4; }
+  .cat-bullets li { margin-bottom: 5px; }
+  .hidden-box { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.38); color: #fef3c7; }
+  .hidden-box ul { margin: 6px 0 0; padding-left: 18px; }
+  .watch-card { border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.06); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .watch-chip { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.4); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .toolbar { position: sticky; top: 0; z-index: 20; background: rgba(11,14,23,.92); backdrop-filter: blur(8px); padding: 12px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .toolbar input { flex: 1; min-width: 240px; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 14px; }
+  .btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13px; }
+  .btn.active { border-color: var(--accent); background: rgba(124,156,255,.18); color: #dbe7ff; }
+  .file-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  .file-card > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: var(--surface2); }
+  .file-card > summary::-webkit-details-marker { display: none; }
+  .file-left, .file-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .file-name { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 14px; }
+  .status-dot { display: inline-flex; width: 20px; height: 20px; border-radius: 6px; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+  .dot-mod { background: rgba(251,191,36,.22); color: #fcd34d; }
+  .dot-add { background: rgba(34,197,94,.22); color: #86efac; }
+  .dot-rem { background: rgba(239,68,68,.22); color: #fca5a5; }
+  .tag { background: rgba(168,85,247,.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,.35); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+  .tag-manifest { background: rgba(148,163,184,.16); color: #94a3b8; border-color: rgba(148,163,184,.3); }
+  .meta-chip { background: rgba(148,163,184,.12); color: var(--muted); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; }
+  .stat-add { color: var(--add-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .stat-del { color: var(--del-fg); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .file-desc { padding: 8px 16px 2px; color: #cbd5e1; font-size: 13px; }
+  .hash-bar { padding: 4px 16px 8px; color: var(--muted); font-size: 12px; font-family: ui-monospace, Consolas, monospace; border-bottom: 1px solid var(--border); }
+  .diff-wrap { overflow-x: auto; }
+  table.diff-table { width: 100%; border-collapse: collapse; font: 12.5px/1.5 ui-monospace, Consolas, 'Cascadia Code', monospace; }
+  td.ln { width: 48px; min-width: 48px; text-align: right; padding: 1px 8px; color: #64748b; user-select: none; border-right: 1px solid #1e2638; vertical-align: top; }
+  td.code { padding: 1px 12px; white-space: pre-wrap; word-break: break-word; }
+  .sign { display: inline-block; width: 14px; user-select: none; opacity: 0.85; }
+  tr.hunk-row { background: rgba(124,156,255,.11); color: #a5b4fc; }
+  tr.line-add { background: var(--add-bg); color: var(--add-fg); }
+  tr.line-del { background: var(--del-bg); color: var(--del-fg); }
+  tr.line-ctx { color: #94a3b8; }
+  .empty-note { padding: 14px 16px; color: var(--muted); font-style: italic; }
+  .hidden { display: none !important; }
+  .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .asset-tile { display: flex; flex-direction: column; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-decoration: none; color: var(--text); }
+  .asset-tile:hover { border-color: var(--accent); }
+  .asset-thumb { height: 76px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); border-radius: 8px; overflow: hidden; }
+  .asset-thumb img { max-width: 100%; max-height: 70px; object-fit: contain; image-rendering: pixelated; }
+  .asset-name { font: 11.5px/1.3 ui-monospace, Consolas, monospace; word-break: break-all; color: #dbeafe; }
+  .asset-src { font-size: 11px; color: var(--muted); }
+  table.tweak-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+  table.tweak-table th, table.tweak-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.tweak-table th { color: var(--muted); font-size: 12px; background: var(--surface2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top-nav">
+    <a class="back-link" href="./index.html">← กลับหน้า Timeline รวมอัปเดต</a>
+    <span class="meta-chip">Night Camp Patch Detector v3.0</span>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-top">
+      <div><span class="badge badge-silent">SILENT HOTFIX</span> <span class="badge badge-soft">SOFT UPDATE</span></div>
+      <a class="news-btn" href="https://nightcamp.app/news/patch-0-3-155" target="_blank" rel="noopener noreferrer">📰 ประกาศแพตช์ทางการ ↗</a>
+    </div>
+    <h1>🏕️ Night Camp Patch Diff: v0.3.155 → v0.3.155</h1>
+    <div class="meta-line">
+      <span>Build: <strong>game-20261213-0326</strong> → <strong>game-20261213-1722</strong></span>
+      <span>วันที่อัปเดต: <strong>13 ธ.ค. 2569 03:27:08</strong></span>
+      <span>Server: <code>https://nightfall.nightcamp.app</code></span>
+    </div>
+  </header>
+
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-val" style="color:var(--mod)">3</div><div class="stat-lbl">ไฟล์ JS ที่แก้ไข</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--add-fg)">+0</div><div class="stat-lbl">ไฟล์ JS เพิ่มใหม่</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--del-fg)">-0</div><div class="stat-lbl">ไฟล์ JS ลบออก</div></div>
+    <div class="stat-box"><div class="stat-val"><span class="stat-add">+28</span> / <span class="stat-del">-13</span></div><div class="stat-lbl">บรรทัดโค้ดที่เปลี่ยน</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:#c084fc">5</div><div class="stat-lbl">Datamine Findings</div></div>
+  </div>
+
+  <section class="card ai-card">
+          <div class="ai-head">
+            <h2>🤖 AI เจาะลึกแพตช์ (Deep Code Intelligence)</h2>
+            <span class="badge badge-ai">IMPACT: MEDIUM · gemini-4-hydrogen</span>
+          </div>
+          <p class="ai-headline">อัปเดตเงียบ v0.3.155: ล็อกออฟหนามอัตโนมัติฟรี ไม่เสียหมุด-ไม่กินโควตาล็อก และใช้หินออฟสุ่มทับไม่ได้</p>
+          <p class="ai-tldr">บิลด์เงียบของ v0.3.155 (game-20261213-1722) ปรับระบบโรงตีเหล็กป๋าหมูหริ่งและคราฟต์ออนไลน์ให้ออฟหนามถูกล็อกเสมอแบบฟรีๆ ไม่เสียหินออฟ เหรียญ หรือหมุดตรึงแถว และไม่สามารถใช้หินออฟสุ่มเป็นหรือสุ่มทับออฟหนามได้</p>
+          <div class="cat-grid"><article class="cat-card cat-silent" data-cat="silent">
+        <div class="cat-top">
+          <span class="cat-pill cat-silent">🕵️ แอบแก้ลับในโค้ด</span>
+          <div class="cat-files"><code>forge.js</code></div>
+        </div>
+        <h3 class="cat-title">🔨 โรงตีเหล็ก (Forge): ล็อกออฟหนามฟรีเสมอ &amp; ห้ามใช้หินออฟสุ่มทับ</h3>
+        <ul class="cat-bullets"><li>แถวที่มีออฟหนาม (W.OPT[k].flesh) จะถูกล็อกไว้เสมอโดยอัตโนมัติและฟรี ปุ่มล็อกจะแสดงข้อความ &#39;ออฟหนาม ล็อกเสมอ&#39; (disabled) พร้อมข้อความแจ้งเตือน &#39;ออฟหนามล็อกไว้เสมอ ใส่หินออฟไม่ได้&#39;</li><li>หินออฟไม่สามารถสุ่มออกเป็นออฟหนามได้อีกต่อไป (ฟังก์ชัน stoneKinds กรองชนิดที่เป็น flesh ออกทั้งหมด)</li><li>หากเลือกใช้หินออฟแบบเจาะจง 1 แถว (canStone) บนแถวที่เป็นออฟหนาม ปุ่ม &#39;ใส่หินออฟ&#39; จะถูกปิดใช้งานและแสดงคำเตือน &#39;ออฟหนามล็อกไว้เสมอ ใส่หินออฟไม่ได้&#39; ให้ตรงกับฝั่งเซิร์ฟเวอร์</li><li>การล็อกออฟหนามไม่ถูกนับรวมในจำนวนแถวที่ผู้เล่นล็อก (nL) จึงไม่เพิ่มค่าใช้จ่ายหินออฟ (L.stones[nL]) และเหรียญ (L.coins[nL])</li><li>ปรับเพดานจำนวนแถวที่ผู้เล่นเลือกกดล็อกเองได้ (maxL) ให้หักจำนวนแถวออฟหนามออก: maxL = Math.max(0, Math.min(L.stones.length - 1, c.rows.length - 1 - จำนวนแถวออฟหนาม))</li></ul>
+      </article><article class="cat-card cat-silent" data-cat="silent">
+        <div class="cat-top">
+          <span class="cat-pill cat-silent">🕵️ แอบแก้ลับในโค้ด</span>
+          <div class="cat-files"><code>online/craft.js</code></div>
+        </div>
+        <h3 class="cat-title">📌 ระบบคราฟต์ออนไลน์: ยกเว้นค่าหมุดตรึงแถวสำหรับออฟหนาม</h3>
+        <ul class="cat-bullets"><li>ฝั่งไคลเอนต์ในระบบคราฟต์ออนไลน์กรองแถวที่เป็นออฟหนามออกจาก plan.locks ก่อนคำนวณจำนวนหมุดตรึงแถว (NC.CraftMats.pins)</li><li>ทำให้แถวออฟหนามที่ถูกล็อกอัตโนมัติไม่เสียหมุดตรึงแถว (คำนวณเฉพาะแถวที่ผู้เล่นกดล็อกเอง) ให้สอดคล้องกับฝั่งเซิร์ฟเวอร์ (s2LockStone)</li></ul>
+      </article></div>
+          <div class="hidden-box"><strong>🕵️ แอบแก้ลับในโค้ด (Silent / ไม่พบในประกาศทางการ):</strong><ul><li>forge.js: เพิ่มกฎล็อกแถวออฟหนาม (flesh) อัตโนมัติแบบฟรีเสมอ แสดงปุ่ม &#39;ออฟหนาม ล็อกเสมอ&#39; และห้ามกดปลดล็อก</li><li>forge.js: ห้ามใช้หินออฟสุ่มทับแถวออฟหนาม และตัดชนิดออฟหนามออกจากตัวเลือกที่หินออฟสุ่มได้ (stoneKinds)</li><li>forge.js: ไม่นับแถวออฟหนามรวมในค่าใช้จ่ายหินออฟ/เหรียญ (nL) และหักจำนวนแถวออฟหนามออกจากโควตาแถวที่ผู้เล่นล็อกได้สูงสุด (maxL)</li><li>online/craft.js: กรองแถวออฟหนามออกจากการคำนวณจำนวนหมุดตรึงแถว (pins) เพื่อให้ล็อกออฟหนามได้ฟรีโดยไม่เสียหมุด</li></ul></div>
+        </section>
+  <section class="card watch-card">
+          <h2>⭐ Watchlist Match (คำสำคัญที่ตั้งจับตาไว้)</h2>
+          <div class="chip-row"><span class="watch-chip">⭐ drop (forge.js)</span><span class="watch-chip">⭐ auto</span></div>
+        </section>
+  
+  <section class="card">
+          <h2>🕵️ Datamine & Spoiler Radar (5 รายการ)</h2>
+          
+          <h3>💬 บันทึก/Comment ของผู้พัฒนาที่แกะได้จากโค้ด (3)</h3>
+                 <ul class="dev-comments"><li><span class="meta-chip">forge.js</span> <span class="meta-chip">add</span> the option stone never rolls a thorn row (the owner, 13 Dec 2026: &quot;thorn rows = free, always lock, can not reroll ด้วยหินออฟ&quot;; the server&#39;s daily_reroll.go thornRows / thornKindAsked): such a row is locked always and for free, and no row may become one</li><li><span class="meta-chip">forge.js</span> <span class="meta-chip">add</span> (a thorn row is locked always and for free: nL, the price and the cap count only the rows the hero locked)</li><li><span class="meta-chip">online/craft.js</span> <span class="meta-chip">add</span> (a thorn row is locked for free, so no pin pays for it: js/forge.js thornRow, the server&#39;s s2LockStone)</li></ul>
+          
+          
+        </section>
+  <section class="card">
+          <h2>📋 Patch Notes ทางการ (12)</h2>
+          <ul class="notes-list"><li>AUTO Premium เล่นเป็นปาร์ตี้ได้แล้ว เลือกได้ 5 รูปแบบ หัวตี้ ลูกตี้ และพระตั้งค่าของตัวเองได้</li><li>หน้าต่าง AUTO รวมเป็นหน้าเดียว มีแท็บ AUTO ธรรมดา / AUTO Premium / AUTO อาชีพเสริม</li><li>AUTO Premium วาร์ปไปจุดฟาร์มแล้วสู้ฝ่าไปถึงจุดเอง ไม่ยืนนิ่งกลางมอนแล้ว</li><li>Season Pass มีปุ่ม &quot;ผ่านทันที&quot; ใช้เพชรข้ามขั้นที่กำลังทำอยู่ได้</li><li>หางและผ้าคลุมกลุ่มดาวนักล่าที่ทำชุดราชันย์กับป้าเออร์มี เลื่อนเป็นระดับ Mythic</li><li>ชุด Dark Santa ทั้ง 4 ชุด ใส่แล้วตรงรูปในร้าน และคมชัดขึ้น</li><li>ปุ่มเมนูกางเป็น 2 แถวในคลิกเดียว ดันเจี้ยนย้ายขึ้นแถวบน และทุกปุ่มมีไอคอนสี</li><li>แผนที่ค้นหาปลายทางข้ามภูมิภาคได้ แล้วกดเดินอัตโนมัติหรือวาร์ปจากการ์ดได้ทันที</li><li>มือถือ: หน้าต่างจัดใหม่ให้พอดีทั้งแนวตั้งและแนวนอน ไม่ย่อจนเล็กแล้ว</li><li>แก้: บาโฟเมธร่าง 2 แลค รวมถึงบอสที่มีลูกน้องทุกตัว และโพรงเนื้อหนามจะไม่ติดค้างในแนวหนามของประตูอีก</li><li>ลุงโกโก้ที่เรียกด้วยกระดิ่งขายของไม่ได้ / บางครั้งคลิกแล้วตัวละครค้างจนต้องรีโหลด</li><li>ปรับราคายาบัฟให้เหมาะกับประสิทธิภาพของยา</li></ul>
+        </section>
+  
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="ค้นหาชื่อไฟล์, ระบบ (เช่น skill, boss, drop, pet, market)..." autocomplete="off">
+    <button class="btn active" data-filter="all">ทั้งหมด (3)</button>
+    <button class="btn" data-filter="modified">แก้ไขโค้ด</button>
+    <button class="btn" data-filter="added">เพิ่มใหม่ (0)</button>
+    <button class="btn" data-filter="removed">ลบออก (0)</button>
+    <button class="btn" data-filter="manifest">Asset Manifest</button>
+    <button class="btn" id="btnExpand">ขยายทั้งหมด</button>
+    <button class="btn" id="btnCollapse">พับทั้งหมด</button>
+  </div>
+
+  <main id="files">
+    
+    <details class="file-card" data-kind="manifest" data-search="the build&#39;s pictures by content (7ff606df) the build&#39;s pictures by content (tools/online/cas_build.py) asset manifest" >
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">the build&#39;s pictures by content (7ff606df)</span>
+            <span class="tag tag-manifest">Asset Manifest</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">NC.CAS</span>
+            <span class="stat-add">+2</span>
+            <span class="stat-del">-0</span>
+          </span>
+        </summary>
+        
+        <div class="hash-bar">/cas/b256d42be997.js → /cas/7ff606df9c2d.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -1,0 +1,2 @@</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">1</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] tools/proto/proto_s2_dcshop.js (1afcc33c0c58 -&gt; 48dd1bc2a4c6)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">2</td><td class="code"><span class="sign">+</span>[ASSET UPDATED] tools/proto/proto_s2_endict.js (305346993f50 -&gt; 5c5c2d4db2d1)</td></tr></tbody></table></div>
+      </details>
+<details class="file-card" data-kind="modified" data-search="forge.js forge.js ป๋าหมูหริ่ง, the camp&#39;s blacksmith (a hog-badger), and his forge beside the plaza (the item plan, the blacksmith ป๋าหมูหริ่ง: craft, drill rows, option stones pet/rune auth/security drop/loot auto/qol economy/trade" open>
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">forge.js</span>
+            <span class="tag">Pet/Rune</span><span class="tag">Auth/Security</span><span class="tag">Drop/Loot</span><span class="tag">Auto/QoL</span><span class="tag">Economy/Trade</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">moduleName</span>
+            <span class="stat-add">+23</span>
+            <span class="stat-del">-12</span>
+          </span>
+        </summary>
+        <div class="file-desc">ป๋าหมูหริ่ง, the camp&#39;s blacksmith (a hog-badger), and his forge beside the plaza (the item plan,</div>
+        <div class="hash-bar">/cas/6c2f02f9722c.js → /cas/05557ea23da2.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -50,6 +50,11 @@</td></tr><tr class="line-ctx"><td class="ln">50</td><td class="ln">50</td><td class="code"><span class="sign"> </span>  const winfoOf = (it) =&gt; (it &amp;&amp; (it.gs || it.sw || it.wc)) || {};</td></tr><tr class="line-ctx"><td class="ln">51</td><td class="ln">51</td><td class="code"><span class="sign"> </span>  const myWeapons = (p) =&gt; W.copies(p).filter((c) =&gt; ITEMS[c.id] &amp;&amp; (ITEMS[c.id].slot === &#39;weapon&#39; || NC.optKindsFor)); // (armour has rows too: js/gearopts.js)</td></tr><tr class="line-ctx"><td class="ln">52</td><td class="ln">52</td><td class="code"><span class="sign"> </span>  const kindsFor = (it) =&gt; (NC.optKindsFor ? NC.optKindsFor(it) : Object.keys(W.OPT));</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">53</td><td class="code"><span class="sign">+</span>  // the option stone never rolls a thorn row (the owner, 13 Dec 2026: &quot;thorn rows = free, always lock, can not reroll ด้วยหินออฟ&quot;;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">54</td><td class="code"><span class="sign">+</span>  // the server&#39;s daily_reroll.go thornRows / thornKindAsked): such a row is locked always and for free, and no row may become one</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">55</td><td class="code"><span class="sign">+</span>  const thornRow = (r) =&gt; !!(r &amp;&amp; W.OPT[r.k] &amp;&amp; W.OPT[r.k].flesh);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">56</td><td class="code"><span class="sign">+</span>  const stoneKinds = (it) =&gt; kindsFor(it).filter((k) =&gt; !(W.OPT[k] &amp;&amp; W.OPT[k].flesh));</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">57</td><td class="code"><span class="sign">+</span>  const THORN_LOCKED = &#39;ออฟหนามล็อกไว้เสมอ ใส่หินออฟไม่ได้&#39;;</td></tr><tr class="line-ctx"><td class="ln">53</td><td class="ln">58</td><td class="code"><span class="sign"> </span>  const subsOf = (O, it) =&gt; (O.subsFor ? O.subsFor(it) : O.subs);</td></tr><tr class="line-ctx"><td class="ln">54</td><td class="ln">59</td><td class="code"><span class="sign"> </span>  const wornAny = (p, c) =&gt; Object.keys(p.equip).some((k) =&gt; W.wornIn(p, k) === c);</td></tr><tr class="line-ctx"><td class="ln">55</td><td class="ln">60</td><td class="code"><span class="sign"> </span>  const wText = (it) =&gt; (it.gs ? (it.gs.text !== &#39;—&#39; ? it.gs.text : &#39;ดาบธรรมดา&#39;) : it.abilText || ((NC.WTYPES &amp;&amp; NC.WTYPES[it.wtype] &amp;&amp; NC.WTYPES[it.wtype].name) || &#39;&#39;));</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -231,7 +236,7 @@</td></tr><tr class="line-ctx"><td class="ln">231</td><td class="ln">236</td><td class="code"><span class="sign"> </span>    if (t.dataset.copy) { if (Number(t.dataset.copy) !== sel) { locks = new Set(); want = {}; } sel = Number(t.dataset.copy); row = 0; render(); return true; }</td></tr><tr class="line-ctx"><td class="ln">232</td><td class="ln">237</td><td class="code"><span class="sign"> </span>    if (NC.GearPick &amp;&amp; NC.GearPick.click(t)) { render(); return true; } // (the pieces&#39; search box, filter, types and sort: js/gearpick.js)</td></tr><tr class="line-ctx"><td class="ln">233</td><td class="ln">238</td><td class="code"><span class="sign"> </span>    if (t.dataset.row !== undefined) { row = Number(t.dataset.row); render(); return true; }</td></tr><tr class="line-del"><td class="ln">234</td><td class="ln"></td><td class="code"><span class="sign">-</span>    if (t.dataset.rlock !== undefined) { const i = Number(t.dataset.rlock); if (locks.has(i)) locks.delete(i); else locks.add(i); render(); return true; }</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">239</td><td class="code"><span class="sign">+</span>    if (t.dataset.rlock !== undefined) { const i = Number(t.dataset.rlock); if (locks.has(i)) locks.delete(i); else locks.add(i); render(); return true; } // (a thorn row&#39;s button is off: lockPlan drops it)</td></tr><tr class="line-ctx"><td class="ln">235</td><td class="ln">240</td><td class="code"><span class="sign"> </span>    if (t.dataset.kind) { kind = t.dataset.kind; sub = null; if (LK()) want[row] = { k: kind, sub: null }; render(); return true; }</td></tr><tr class="line-ctx"><td class="ln">236</td><td class="ln">241</td><td class="code"><span class="sign"> </span>    if (t.dataset.sub) { sub = t.dataset.sub; if (LK()) want[row] = { k: kind, sub }; render(); return true; }</td></tr><tr class="line-ctx"><td class="ln">237</td><td class="ln">242</td><td class="code"><span class="sign"> </span>    if (t.dataset.make) { if (nearHim(game) || (NC.CraftGo &amp;&amp; NC.CraftGo.ok(game))) make(game, t.dataset.make, t); return true; }</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -343,13 +348,14 @@</td></tr><tr class="line-ctx"><td class="ln">343</td><td class="ln">348</td><td class="code"><span class="sign"> </span>    row = Math.min(row, Math.max(0, c.rows.length - 1));</td></tr><tr class="line-ctx"><td class="ln">344</td><td class="ln">349</td><td class="code"><span class="sign"> </span>    const LP = LK() &amp;&amp; c.rows.length ? lockPlan(c) : null; // (rows locked: the S2 test world)</td></tr><tr class="line-ctx"><td class="ln">345</td><td class="ln">350</td><td class="code"><span class="sign"> </span>    if (LP) { const w = LP.tg(row); kind = w.k; sub = w.sub; }</td></tr><tr class="line-del"><td class="ln">346</td><td class="ln"></td><td class="code"><span class="sign">-</span>    const KINDS = kindsFor(it);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">351</td><td class="code"><span class="sign">+</span>    const KINDS = stoneKinds(it); // (the stone&#39;s kinds: never a thorn kind)</td></tr><tr class="line-ctx"><td class="ln">347</td><td class="ln">352</td><td class="code"><span class="sign"> </span>    if (!KINDS.includes(kind)) { kind = KINDS[0]; sub = null; }</td></tr><tr class="line-ctx"><td class="ln">348</td><td class="ln">353</td><td class="code"><span class="sign"> </span>    const O = W.OPT[kind], SUBS = subsOf(O, it);</td></tr><tr class="line-ctx"><td class="ln">349</td><td class="ln">354</td><td class="code"><span class="sign"> </span>    if (SUBS &amp;&amp; !SUBS.includes(sub)) sub = SUBS[0];</td></tr><tr class="line-ctx"><td class="ln">350</td><td class="ln">355</td><td class="code"><span class="sign"> </span>    const sameOther = c.rows.filter((r, i) =&gt; i !== row &amp;&amp; r.k === kind).length;</td></tr><tr class="line-ctx"><td class="ln">351</td><td class="ln">356</td><td class="code"><span class="sign"> </span>    const canDrill = c.rows.length &lt; W.MAX_ROWS &amp;&amp; p.coins &gt;= DRILL.coins &amp;&amp; has(p, DRILL.stone) &gt; 0;</td></tr><tr class="line-del"><td class="ln">352</td><td class="ln"></td><td class="code"><span class="sign">-</span>    const canStone = c.rows.length &gt; 0 &amp;&amp; p.coins &gt;= STONE.coins &amp;&amp; has(p, STONE.stone) &gt; 0 &amp;&amp; sameOther &lt; W.MAX_SAME;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">357</td><td class="code"><span class="sign">+</span>    const thornAt = thornRow(c.rows[row]); // (the one-row stone on a thorn row: refused, as the server)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">358</td><td class="code"><span class="sign">+</span>    const canStone = c.rows.length &gt; 0 &amp;&amp; !thornAt &amp;&amp; p.coins &gt;= STONE.coins &amp;&amp; has(p, STONE.stone) &gt; 0 &amp;&amp; sameOther &lt; W.MAX_SAME;</td></tr><tr class="line-ctx"><td class="ln">353</td><td class="ln">359</td><td class="code"><span class="sign"> </span>    const rowsSub = (x) =&gt; { const god = x.rows.filter((r) =&gt; r.tier === 2).length; return `ออฟ ${x.rows.length}/${W.MAX_ROWS}${god ? ` · เทพ ${god}` : &#39;&#39;}`; };</td></tr><tr class="line-ctx"><td class="ln">354</td><td class="ln">360</td><td class="code"><span class="sign"> </span>    body.innerHTML = &#39;&lt;div class=&quot;fg-wrap&quot;&gt;&lt;div class=&quot;gp-col&quot;&gt;&#39; + GP.html(p, v, { sel: c, attr: &#39;data-copy&#39;, ok: okOf, okLabel: &#39;ใส่หินได้&#39;, sub: rowsSub }) + &#39;&lt;/div&gt;&lt;div class=&quot;fg-side&quot;&gt;&#39; +</td></tr><tr class="line-ctx"><td class="ln">355</td><td class="ln">361</td><td class="code"><span class="sign"> </span>      `&lt;div class=&quot;fg-head&quot;&gt;&lt;img src=&quot;${iconOf(c.id)}&quot; alt=&quot;&quot;&gt;&lt;div&gt;&lt;b style=&quot;color:${NC.RARITY[it.rarity].color}&quot;&gt;${it.name}&lt;/b&gt;` +</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -357,7 +363,8 @@</td></tr><tr class="line-ctx"><td class="ln">357</td><td class="ln">363</td><td class="code"><span class="sign"> </span>      &#39;&lt;div class=&quot;fg-rows&quot;&gt;&#39; + c.rows.map((r, i) =&gt; {</td></tr><tr class="line-ctx"><td class="ln">358</td><td class="ln">364</td><td class="code"><span class="sign"> </span>        const b = `&lt;button class=&quot;fg-row${i === row ? &#39; sel&#39; : &#39;&#39;}&quot; data-row=&quot;${i}&quot; style=&quot;color:${W.TIER[r.tier].color}&quot;&gt;แถว ${i + 1}: ${NC.rowText(r)} &lt;i&gt;${W.TIER[r.tier].th}&lt;/i&gt;`;</td></tr><tr class="line-ctx"><td class="ln">359</td><td class="ln">365</td><td class="code"><span class="sign"> </span>        if (!LP) return b + &#39;&lt;/button&gt;&#39;;</td></tr><tr class="line-del"><td class="ln">360</td><td class="ln"></td><td class="code"><span class="sign">-</span>        const on = locks.has(i), w = LP.tg(i), O2 = W.OPT[w.k];</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">366</td><td class="code"><span class="sign">+</span>        const on = LP.lk(i), w = LP.tg(i), O2 = W.OPT[w.k];</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">367</td><td class="code"><span class="sign">+</span>        if (thornRow(r)) return `&lt;div class=&quot;fg-rw&quot;&gt;${b}&lt;/button&gt;&lt;button class=&quot;fg-lk on&quot; disabled title=&quot;${THORN_LOCKED}&quot;&gt;ออฟหนาม ล็อกเสมอ&lt;/button&gt;&lt;/div&gt;`;</td></tr><tr class="line-ctx"><td class="ln">361</td><td class="ln">368</td><td class="code"><span class="sign"> </span>        const to = !on &amp;&amp; (w.k !== r.k || (w.sub || null) !== (r.sub || null)) ? ` &lt;i class=&quot;fg-to&quot;&gt;→ ${O2.th}${w.sub &amp;&amp; O2.subTh ? &#39; &#39; + O2.subTh(w.sub) : &#39;&#39;}&lt;/i&gt;` : &#39;&#39;;</td></tr><tr class="line-ctx"><td class="ln">362</td><td class="ln">369</td><td class="code"><span class="sign"> </span>        return `&lt;div class=&quot;fg-rw&quot;&gt;${b}${to}&lt;/button&gt;&lt;button class=&quot;fg-lk${on ? &#39; on&#39; : &#39;&#39;}&quot; data-rlock=&quot;${i}&quot; ${on || LP.nL &lt; LP.maxL ? &#39;&#39; : &#39;disabled&#39;}&gt;${on ? &#39;ล็อกอยู่&#39; : &#39;ล็อก&#39;}&lt;/button&gt;&lt;/div&gt;`;</td></tr><tr class="line-ctx"><td class="ln">363</td><td class="ln">370</td><td class="code"><span class="sign"> </span>      }).join(&#39;&#39;) +</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -371,7 +378,7 @@</td></tr><tr class="line-ctx"><td class="ln">371</td><td class="ln">378</td><td class="code"><span class="sign"> </span>      (c.rows.length ? gradeWarn(c, &#39;stone&#39;) : &#39;&#39;) +</td></tr><tr class="line-ctx"><td class="ln">372</td><td class="ln">379</td><td class="code"><span class="sign"> </span>      &#39;&lt;div class=&quot;fg-kinds&quot;&gt;&#39; + KINDS.map((k) =&gt; `&lt;button data-kind=&quot;${k}&quot; class=&quot;${k === kind ? &#39;on&#39; : &#39;&#39;}&quot;&gt;${W.OPT[k].th}&lt;/button&gt;`).join(&#39;&#39;) + &#39;&lt;/div&gt;&#39; +</td></tr><tr class="line-ctx"><td class="ln">373</td><td class="ln">380</td><td class="code"><span class="sign"> </span>      (SUBS ? &#39;&lt;div class=&quot;fg-kinds fg-subs&quot;&gt;&#39; + SUBS.map((s) =&gt; `&lt;button data-sub=&quot;${s}&quot; class=&quot;${s === sub ? &#39;on&#39; : &#39;&#39;}&quot;&gt;${O.subTh(s)}&lt;/button&gt;`).join(&#39;&#39;) + &#39;&lt;/div&gt;&#39; : &#39;&#39;) +</td></tr><tr class="line-del"><td class="ln">374</td><td class="ln"></td><td class="code"><span class="sign">-</span>      `&lt;button class=&quot;big&quot; id=&quot;fg-stone&quot; ${canStone ? &#39;&#39; : &#39;disabled&#39;}&gt;${sameOther &gt;= W.MAX_SAME ? &#39;ชนิดนี้มี 2 แถวแล้ว&#39; : &#39;ใส่หินออฟ&#39;}&lt;/button&gt;&lt;/div&gt;`) +</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">381</td><td class="code"><span class="sign">+</span>      `&lt;button class=&quot;big&quot; id=&quot;fg-stone&quot; ${canStone ? &#39;&#39; : &#39;disabled&#39;}&gt;${thornAt ? THORN_LOCKED : sameOther &gt;= W.MAX_SAME ? &#39;ชนิดนี้มี 2 แถวแล้ว&#39; : &#39;ใส่หินออฟ&#39;}&lt;/button&gt;&lt;/div&gt;`) +</td></tr><tr class="line-ctx"><td class="ln">375</td><td class="ln">382</td><td class="code"><span class="sign"> </span>      `&lt;div class=&quot;fg-act fg-last&quot;&gt;${cur ? `&lt;span&gt;✔ ${it.slot === &#39;weapon&#39; ? &#39;ถือ&#39; : &#39;ใส่&#39;}อยู่&lt;/span&gt;` : `&lt;button id=&quot;fg-use&quot;&gt;${it.slot === &#39;weapon&#39; ? &#39;ถือเล่มนี้&#39; : &#39;ใส่ชิ้นนี้&#39;}&lt;/button&gt;`}` +</td></tr><tr class="line-ctx"><td class="ln">376</td><td class="ln">383</td><td class="code"><span class="sign"> </span>      (c.lk || c.bd ? &#39;&lt;span title=&quot;ผูกตัว · ใช้เองหรือเก็บคลังรวมไอดีได้ · แลก ตั้งร้าน ขายลุงโกโก้ไม่ได้&quot;&gt;ผูกตัว ขายไม่ได้&lt;/span&gt;&#39; // (a bound piece: the owner&#39;s bound-items spec of 20 Nov 2026)</td></tr><tr class="line-ctx"><td class="ln">377</td><td class="ln">384</td><td class="code"><span class="sign"> </span>        : W.noSale &amp;&amp; W.noSale(c) ? &#39;&lt;span&gt;อาวุธเริ่มต้น ขายไม่ได้&lt;/span&gt;&#39; // (js/gearbag.js noSale: the starter and class weapons)</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -439,9 +446,11 @@</td></tr><tr class="line-ctx"><td class="ln">439</td><td class="ln">446</td><td class="code"><span class="sign"> </span>  // what a stone takes and rolls: the rows rolled (free), each one&#39;s kind (tg: the kind picked, else its own, else the first the</td></tr><tr class="line-ctx"><td class="ln">440</td><td class="ln">447</td><td class="code"><span class="sign"> </span>  // piece can take; a kind with subs keeps the one shown), and a kind that would pass MAX_SAME (over)</td></tr><tr class="line-ctx"><td class="ln">441</td><td class="ln">448</td><td class="code"><span class="sign"> </span>  function lockPlan(c) {</td></tr><tr class="line-del"><td class="ln">442</td><td class="ln"></td><td class="code"><span class="sign">-</span>    const L = LK(), it = ITEMS[c.id], KINDS = kindsFor(it);</td></tr><tr class="line-del"><td class="ln">443</td><td class="ln"></td><td class="code"><span class="sign">-</span>    for (const i of [...locks]) if (i &gt;= c.rows.length) locks.delete(i);</td></tr><tr class="line-del"><td class="ln">444</td><td class="ln"></td><td class="code"><span class="sign">-</span>    const nL = locks.size, free = c.rows.map((r, i) =&gt; i).filter((i) =&gt; !locks.has(i));</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">449</td><td class="code"><span class="sign">+</span>    const L = LK(), it = ITEMS[c.id], KINDS = stoneKinds(it);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">450</td><td class="code"><span class="sign">+</span>    for (const i of [...locks]) if (i &gt;= c.rows.length || thornRow(c.rows[i])) locks.delete(i);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">451</td><td class="code"><span class="sign">+</span>    // (a thorn row is locked always and for free: nL, the price and the cap count only the rows the hero locked)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">452</td><td class="code"><span class="sign">+</span>    const lk = (i) =&gt; locks.has(i) || thornRow(c.rows[i]);</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">453</td><td class="code"><span class="sign">+</span>    const nL = locks.size, free = c.rows.map((r, i) =&gt; i).filter((i) =&gt; !lk(i));</td></tr><tr class="line-ctx"><td class="ln">445</td><td class="ln">454</td><td class="code"><span class="sign"> </span>    const tg = (i) =&gt; {</td></tr><tr class="line-ctx"><td class="ln">446</td><td class="ln">455</td><td class="code"><span class="sign"> </span>      const w = want[i] || c.rows[i], k = KINDS.includes(w.k) ? w.k : KINDS[0], SUBS = subsOf(W.OPT[k], it);</td></tr><tr class="line-ctx"><td class="ln">447</td><td class="ln">456</td><td class="code"><span class="sign"> </span>      let s = w.k === k ? w.sub || null : null;</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -449,18 +458,18 @@</td></tr><tr class="line-ctx"><td class="ln">449</td><td class="ln">458</td><td class="code"><span class="sign"> </span>      return { k, sub: SUBS ? s : null };</td></tr><tr class="line-ctx"><td class="ln">450</td><td class="ln">459</td><td class="code"><span class="sign"> </span>    };</td></tr><tr class="line-ctx"><td class="ln">451</td><td class="ln">460</td><td class="code"><span class="sign"> </span>    const n = {};</td></tr><tr class="line-del"><td class="ln">452</td><td class="ln"></td><td class="code"><span class="sign">-</span>    c.rows.forEach((r, i) =&gt; { const k = locks.has(i) ? r.k : tg(i).k; n[k] = (n[k] || 0) + 1; });</td></tr><tr class="line-del"><td class="ln">453</td><td class="ln"></td><td class="code"><span class="sign">-</span>    return { nL, free, tg, stones: L.stones[nL], coins: L.coins[nL], fail: +L.fail || 0, maxL: Math.min(L.stones.length - 1, c.rows.length - 1),</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">461</td><td class="code"><span class="sign">+</span>    c.rows.forEach((r, i) =&gt; { const k = lk(i) ? r.k : tg(i).k; n[k] = (n[k] || 0) + 1; });</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">462</td><td class="code"><span class="sign">+</span>    return { nL, free, tg, lk, stones: L.stones[nL], coins: L.coins[nL], fail: +L.fail || 0, maxL: Math.max(0, Math.min(L.stones.length - 1, c.rows.length - 1 - c.rows.filter(thornRow).length)),</td></tr><tr class="line-ctx"><td class="ln">454</td><td class="ln">463</td><td class="code"><span class="sign"> </span>      over: Object.keys(n).find((k) =&gt; n[k] &gt; W.MAX_SAME) || null };</td></tr><tr class="line-ctx"><td class="ln">455</td><td class="ln">464</td><td class="code"><span class="sign"> </span>  }</td></tr><tr class="line-ctx"><td class="ln">456</td><td class="ln">465</td><td class="code"><span class="sign"> </span>  function lockedStoneHtml(c, p, LP, KINDS, O, SUBS) {</td></tr><tr class="line-ctx"><td class="ln">457</td><td class="ln">466</td><td class="code"><span class="sign"> </span>    const can = LP.free.length &gt; 0 &amp;&amp; !LP.over &amp;&amp; p.coins &gt;= LP.coins &amp;&amp; has(p, STONE.stone) &gt;= LP.stones;</td></tr><tr class="line-del"><td class="ln">458</td><td class="ln"></td><td class="code"><span class="sign">-</span>    const god = LP.free.find((i) =&gt; c.rows[i].tier === 2), off = locks.has(row) ? &#39;disabled&#39; : &#39;&#39;;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">467</td><td class="code"><span class="sign">+</span>    const god = LP.free.find((i) =&gt; c.rows[i].tier === 2), off = LP.lk(row) ? &#39;disabled&#39; : &#39;&#39;;</td></tr><tr class="line-ctx"><td class="ln">459</td><td class="ln">468</td><td class="code"><span class="sign"> </span>    return `&lt;div class=&quot;fg-act&quot;&gt;&lt;b&gt;ใส่หินออฟ · สุ่มใหม่ทุกแถวที่ไม่ล็อก&lt;/b&gt;&lt;span class=&quot;fgw-desc&quot;&gt;${seg(`ล็อก ${LP.nL} แถว`)} · ${seg(`หินออฟ ${LP.stones} ก้อน + ${fmt(LP.coins)} เหรียญ`)}${LP.fail ? ` · ${seg(`โอกาสล้มเหลว ${Math.round(LP.fail * 100)}% (เสียหินและเหรียญ)`)}` : &#39;&#39;} · ${seg(stoneHave(p))}` +</td></tr><tr class="line-ctx"><td class="ln">460</td><td class="ln">469</td><td class="code"><span class="sign"> </span>      ` · ${seg(`สุ่ม ${LP.free.length} แถว`)} · ${seg(`ล็อกได้ ${LP.maxL} แถว`)} ${seg(&#39;ยิ่งล็อกมาก ยิ่งใช้หินและเหรียญมาก&#39;)} · ${seg(&#39;แต่ละแถวเลือกชนิดเอง&#39;)}` +</td></tr><tr class="line-ctx"><td class="ln">461</td><td class="ln">470</td><td class="code"><span class="sign"> </span>      ` · ${seg(&#39;ระดับสุ่ม (ธรรมดา 60%&#39;)} · ${seg(&#39;ดี 30%&#39;)} · ${seg(&#39;เทพ 10%)&#39;)}&lt;/span&gt;` +</td></tr><tr class="line-ctx"><td class="ln">462</td><td class="ln">471</td><td class="code"><span class="sign"> </span>      gradeWarn(c, &#39;stone&#39;, god === undefined ? row : god) +</td></tr><tr class="line-del"><td class="ln">463</td><td class="ln"></td><td class="code"><span class="sign">-</span>      `&lt;span class=&quot;fgw-desc&quot;&gt;${seg(locks.has(row) ? `แถว ${row + 1} ล็อกอยู่ ไม่สุ่ม` : `ชนิดของแถว ${row + 1} ครั้งหน้า (กดแถวอื่นเพื่อเลือกของแถวนั้น)`)}&lt;/span&gt;` +</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">472</td><td class="code"><span class="sign">+</span>      `&lt;span class=&quot;fgw-desc&quot;&gt;${seg(LP.lk(row) ? `แถว ${row + 1} ล็อกอยู่ ไม่สุ่ม` : `ชนิดของแถว ${row + 1} ครั้งหน้า (กดแถวอื่นเพื่อเลือกของแถวนั้น)`)}&lt;/span&gt;` +</td></tr><tr class="line-ctx"><td class="ln">464</td><td class="ln">473</td><td class="code"><span class="sign"> </span>      &#39;&lt;div class=&quot;fg-kinds&quot;&gt;&#39; + KINDS.map((k) =&gt; `&lt;button data-kind=&quot;${k}&quot; class=&quot;${k === kind ? &#39;on&#39; : &#39;&#39;}&quot; ${off}&gt;${W.OPT[k].th}&lt;/button&gt;`).join(&#39;&#39;) + &#39;&lt;/div&gt;&#39; +</td></tr><tr class="line-ctx"><td class="ln">465</td><td class="ln">474</td><td class="code"><span class="sign"> </span>      (SUBS ? &#39;&lt;div class=&quot;fg-kinds fg-subs&quot;&gt;&#39; + SUBS.map((s) =&gt; `&lt;button data-sub=&quot;${s}&quot; class=&quot;${s === sub ? &#39;on&#39; : &#39;&#39;}&quot; ${off}&gt;${O.subTh(s)}&lt;/button&gt;`).join(&#39;&#39;) + &#39;&lt;/div&gt;&#39; : &#39;&#39;) +</td></tr><tr class="line-ctx"><td class="ln">466</td><td class="ln">475</td><td class="code"><span class="sign"> </span>      `&lt;button class=&quot;big&quot; id=&quot;fg-stone&quot; ${can ? &#39;&#39; : &#39;disabled&#39;}&gt;${LP.over ? `${W.OPT[LP.over].th} เกิน ${W.MAX_SAME} แถว` : !LP.free.length ? &#39;ล็อกครบทุกแถวแล้ว&#39; : `ใส่หินออฟ สุ่ม ${LP.free.length} แถว`}&lt;/button&gt;&lt;/div&gt;`;</td></tr><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -500,6 +509,8 @@</td></tr><tr class="line-ctx"><td class="ln">500</td><td class="ln">509</td><td class="code"><span class="sign"> </span>  // (the S2 design frame&#39;s forge, tools/proto/proto_s2_dcshop.js: its own lock chips and kinds, then the roll beside the smith)</td></tr><tr class="line-ctx"><td class="ln">501</td><td class="ln">510</td><td class="code"><span class="sign"> </span>  NC.Forge.lockPlan = (c) =&gt; (LK() &amp;&amp; c ? lockPlan(c) : null);</td></tr><tr class="line-ctx"><td class="ln">502</td><td class="ln">511</td><td class="code"><span class="sign"> </span>  NC.Forge.lockOn = () =&gt; !!LK();</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">512</td><td class="code"><span class="sign">+</span>  NC.Forge.thornRow = thornRow; // (the design frame&#39;s forge: a thorn row locked always, its kinds the stone&#39;s own)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">513</td><td class="code"><span class="sign">+</span>  NC.Forge.stoneKinds = stoneKinds;</td></tr><tr class="line-ctx"><td class="ln">503</td><td class="ln">514</td><td class="code"><span class="sign"> </span>  NC.Forge.CRAFT_LOCK = CRAFT_LOCK;</td></tr><tr class="line-ctx"><td class="ln">504</td><td class="ln">515</td><td class="code"><span class="sign"> </span>  NC.Forge.setLocks = (u, rows, kinds) =&gt; { NC.Forge.select(u); locks = new Set(rows || []); want = Object.assign({}, kinds || {}); };</td></tr><tr class="line-ctx"><td class="ln">505</td><td class="ln">516</td><td class="code"><span class="sign"> </span>  NC.Forge.lockRoll = (game) =&gt; { if (!LK() || !nearHim(game)) return false; const a0 = game.player.coins, sent = stoneLocked(game, null); return sent === true || game.player.coins !== a0; };</td></tr></tbody></table></div>
+      </details>
+<details class="file-card" data-kind="modified" data-search="online/craft.js online/craft.js the smith&#39;s and the kitchen&#39;s work online (?online): ตีบวก (refine), ขัดเกรด (polish), หินออฟ / drop/loot economy/trade pet/rune auth/security" open>
+        <summary>
+          <span class="file-left">
+            <span class="status-dot dot-mod">M</span>
+            <span class="file-name">online/craft.js</span>
+            <span class="tag">Drop/Loot</span><span class="tag">Economy/Trade</span><span class="tag">Pet/Rune</span><span class="tag">Auth/Security</span>
+          </span>
+          <span class="file-right">
+            <span class="meta-chip">moduleName</span>
+            <span class="stat-add">+3</span>
+            <span class="stat-del">-1</span>
+          </span>
+        </summary>
+        <div class="file-desc">the smith&#39;s and the kitchen&#39;s work online (?online): ตีบวก (refine), ขัดเกรด (polish), หินออฟ /</div>
+        <div class="hash-bar">/cas/02d6b6ccd9ae.js → /cas/99ea6f270e86.js</div>
+        <div class="diff-wrap"><table class="diff-table"><tbody><tr class="hunk-row"><td class="ln">...</td><td class="ln">...</td><td class="code">@@ -207,7 +207,9 @@</td></tr><tr class="line-ctx"><td class="ln">207</td><td class="ln">207</td><td class="code"><span class="sign"> </span>    const rowKinds = plan.rowKinds.map((r) =&gt; (r.sub ? { row: r.row, k: r.k, sub: r.sub } : { row: r.row, k: r.k }));</td></tr><tr class="line-ctx"><td class="ln">208</td><td class="ln">208</td><td class="code"><span class="sign"> </span>    const row = rowKinds.some((r) =&gt; r.row === plan.row) ? plan.row : (rowKinds[0] || { row: 0 }).row;</td></tr><tr class="line-ctx"><td class="ln">209</td><td class="ln">209</td><td class="code"><span class="sign"> </span>    const a = { action: &#39;forge&#39;, kind: &#39;stone&#39;, copyId: c.u, locks: plan.locks.slice(), rowKinds };</td></tr><tr class="line-del"><td class="ln">210</td><td class="ln"></td><td class="code"><span class="sign">-</span>    const pins = NC.CraftMats &amp;&amp; NC.CraftMats.pins ? NC.CraftMats.pins.for(game &amp;&amp; game.player, plan.locks.length) : 0; // (หมุดตรึงแถว pay for locked rows: js/craftmats.js)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">210</td><td class="code"><span class="sign">+</span>    // (a thorn row is locked for free, so no pin pays for it: js/forge.js thornRow, the server&#39;s s2LockStone)</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">211</td><td class="code"><span class="sign">+</span>    const own = plan.locks.filter((i) =&gt; !(NC.Forge &amp;&amp; NC.Forge.thornRow &amp;&amp; NC.Forge.thornRow(c.rows[i]))).length;</td></tr><tr class="line-add"><td class="ln"></td><td class="ln">212</td><td class="code"><span class="sign">+</span>    const pins = NC.CraftMats &amp;&amp; NC.CraftMats.pins ? NC.CraftMats.pins.for(game &amp;&amp; game.player, own) : 0; // (หมุดตรึงแถว pay for locked rows: js/craftmats.js)</td></tr><tr class="line-ctx"><td class="ln">211</td><td class="ln">213</td><td class="code"><span class="sign"> </span>    if (pins &gt; 0) a.pins = pins;</td></tr><tr class="line-ctx"><td class="ln">212</td><td class="ln">214</td><td class="code"><span class="sign"> </span>    return start(&#39;stone&#39;, a, { u: c.u, row, copy: JSON.parse(JSON.stringify(c)), card: designForge() });</td></tr><tr class="line-ctx"><td class="ln">213</td><td class="ln">215</td><td class="code"><span class="sign"> </span>  }</td></tr></tbody></table></div>
+      </details>
+    
+    
+  </main>
+</div>
+<script>
+(() => {
+  const input = document.getElementById('q');
+  const cards = Array.from(document.querySelectorAll('.file-card'));
+  const filterBtns = Array.from(document.querySelectorAll('.btn[data-filter]'));
+  let activeKind = 'all';
+
+  function applyFilter() {
+    const q = (input.value || '').trim().toLowerCase();
+    for (const card of cards) {
+      const kindOk = activeKind === 'all' || card.dataset.kind === activeKind;
+      const textOk = !q || (card.dataset.search || '').includes(q) || card.textContent.toLowerCase().includes(q);
+      card.classList.toggle('hidden', !(kindOk && textOk));
+    }
+  }
+
+  input.addEventListener('input', applyFilter);
+  for (const btn of filterBtns) {
+    btn.addEventListener('click', () => {
+      activeKind = btn.dataset.filter;
+      filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      applyFilter();
+    });
+  }
+  document.getElementById('btnExpand').addEventListener('click', () => cards.forEach((c) => (c.open = true)));
+  document.getElementById('btnCollapse').addEventListener('click', () => cards.forEach((c) => (c.open = false)));
+})();
+</script>
+</body>
+</html>
