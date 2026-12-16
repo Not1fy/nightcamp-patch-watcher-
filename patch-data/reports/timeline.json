@@ -1,5 +1,138 @@
 [
   {
+    "reportFile": "diff_game-20261213-1722_to_game-20261216-1352.html",
+    "mdFile": "diff_game-20261213-1722_to_game-20261216-1352.md",
+    "date": "2026-12-13T10:23:30.799Z",
+    "generatedAt": "2026-12-16T07:08:33.839Z",
+    "patchKind": "silent",
+    "force": true,
+    "fromVersion": "0.3.155",
+    "toVersion": "0.3.155",
+    "fromBuild": "game-20261213-1722",
+    "toBuild": "game-20261216-1352",
+    "newsUrl": "https://nightcamp.app/news/patch-0-3-155",
+    "summary": {
+      "modifiedScripts": 290,
+      "addedScripts": 80,
+      "removedScripts": 7,
+      "totalAddedLines": 25033,
+      "totalRemovedLines": 10324
+    },
+    "watchlist": [
+      "shinobi",
+      "assassin",
+      "drop",
+      "rune",
+      "market",
+      "auto",
+      "code",
+      "event"
+    ],
+    "notes": [
+      "AUTO Premium เล่นเป็นปาร์ตี้ได้แล้ว เลือกได้ 5 รูปแบบ หัวตี้ ลูกตี้ และพระตั้งค่าของตัวเองได้",
+      "หน้าต่าง AUTO รวมเป็นหน้าเดียว มีแท็บ AUTO ธรรมดา / AUTO Premium / AUTO อาชีพเสริม",
+      "AUTO Premium วาร์ปไปจุดฟาร์มแล้วสู้ฝ่าไปถึงจุดเอง ไม่ยืนนิ่งกลางมอนแล้ว",
+      "Season Pass มีปุ่ม \"ผ่านทันที\" ใช้เพชรข้ามขั้นที่กำลังทำอยู่ได้",
+      "หางและผ้าคลุมกลุ่มดาวนักล่าที่ทำชุดราชันย์กับป้าเออร์มี เลื่อนเป็นระดับ Mythic",
+      "ชุด Dark Santa ทั้ง 4 ชุด ใส่แล้วตรงรูปในร้าน และคมชัดขึ้น",
+      "ปุ่มเมนูกางเป็น 2 แถวในคลิกเดียว ดันเจี้ยนย้ายขึ้นแถวบน และทุกปุ่มมีไอคอนสี",
+      "แผนที่ค้นหาปลายทางข้ามภูมิภาคได้ แล้วกดเดินอัตโนมัติหรือวาร์ปจากการ์ดได้ทันที",
+      "มือถือ: หน้าต่างจัดใหม่ให้พอดีทั้งแนวตั้งและแนวนอน ไม่ย่อจนเล็กแล้ว",
+      "แก้: บาโฟเมธร่าง 2 แลค รวมถึงบอสที่มีลูกน้องทุกตัว และโพรงเนื้อหนามจะไม่ติดค้างในแนวหนามของประตูอีก",
+      "ลุงโกโก้ที่เรียกด้วยกระดิ่งขายของไม่ได้ / บางครั้งคลิกแล้วตัวละครค้างจนต้องรีโหลด",
+      "ปรับราคายาบัฟให้เหมาะกับประสิทธิภาพของยา"
+    ],
+    "ai": null,
+    "numericTweaks": [
+      {
+        "file": "skills.js",
+        "key": "mul",
+        "oldVal": 2.5,
+        "newVal": 0.675,
+        "deltaPct": -73
+      },
+      {
+        "file": "skills.js",
+        "key": "mul",
+        "oldVal": 2,
+        "newVal": 0.54,
+        "deltaPct": -73
+      },
+      {
+        "file": "premium.js",
+        "key": "priceMax",
+        "oldVal": 9999999,
+        "newVal": 50000000,
+        "deltaPct": 400
+      },
+      {
+        "file": "raredrop.js",
+        "key": "size",
+        "oldVal": 9,
+        "newVal": 12,
+        "deltaPct": 33.3
+      },
+      {
+        "file": "skills_v21.js",
+        "key": "mul",
+        "oldVal": 0.5,
+        "newVal": 0.9,
+        "deltaPct": 80
+      },
+      {
+        "file": "rotiming.js",
+        "key": "am_arcaneflux",
+        "oldVal": 1.04,
+        "newVal": 1.872,
+        "deltaPct": 80
+      },
+      {
+        "file": "rotiming.js",
+        "key": "am_chain",
+        "oldVal": 2.5,
+        "newVal": 4.5,
+        "deltaPct": 80
+      },
+      {
+        "file": "rotiming.js",
+        "key": "am_trinity",
+        "oldVal": 0.18,
+        "newVal": 0.324,
+        "deltaPct": 80
+      },
+      {
+        "file": "rotiming.js",
+        "key": "ar_charge",
+        "oldVal": 1.64,
+        "newVal": 1.8368,
+        "deltaPct": 12
+      },
+      {
+        "file": "rotiming.js",
+        "key": "ar_multishot",
+        "oldVal": 1.4,
+        "newVal": 1.568,
+        "deltaPct": 12
+      },
+      {
+        "file": "rotiming.js",
+        "key": "as_deathmark",
+        "oldVal": 0.21,
+        "newVal": 0.2415,
+        "deltaPct": 15
+      },
+      {
+        "file": "rotiming.js",
+        "key": "as_grimtooth",
+        "oldVal": 1.07,
+        "newVal": 1.2305,
+        "deltaPct": 15
+      }
+    ],
+    "newImagesCount": 48,
+    "devCommentsCount": 45
+  },
+  {
     "reportFile": "diff_game-20261213-0326_to_game-20261213-1722.html",
     "mdFile": "diff_game-20261213-0326_to_game-20261213-1722.md",
     "date": "2026-12-12T20:27:08.486Z",
