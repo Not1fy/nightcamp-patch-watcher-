@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "lastCheckedAt": "2026-12-16T07:10:27.615Z",
+  "lastCheckedAt": "2026-12-17T06:26:27.858Z",
   "etags": {
-    "versionJson": "\"72d5d865b28e5a23120cc771410552df\"",
+    "versionJson": "\"a79c7a82fa7d3daee98b48d5182a8257\"",
     "rootHtml": "\"fb79326b697518ba6b5d90075427ef47\"",
     "sitemapXml": null
   },
-  "latestSnapshotId": "game-20261216-1352",
+  "latestSnapshotId": "game-20261216-1352__199535d2",
   "latestBuild": "game-20261216-1352",
-  "latestVersion": "0.3.155",
+  "latestVersion": "0.3.156",
   "latestOnlineServer": "https://nightfall.nightcamp.app",
-  "latestManifestHash": "f796d2155de8c7c0477882ed7238b0d5d8f1a527d64c89f8c884779018dc42b6",
+  "latestManifestHash": "199535d201de0ce57aced185a20a22fc49c41061f3c0172ef49d40eef9cff63e",
   "latestNewsUrls": [
     "https://nightcamp.app/news/patch-0-3-155",
     "https://nightcamp.app/news/patch-0-3-154",
@@ -230,15 +230,28 @@
     {
       "snapshotId": "game-20261216-1352",
       "build": "game-20261216-1352",
-      "version": "0.3.155",
-      "date": "2026-12-13T10:23:30.799Z",
-      "capturedAt": "2026-12-16T07:08:30.484Z",
+      "version": "0.3.156",
+      "date": "2026-12-16T06:53:46.900Z",
+      "capturedAt": "2026-12-16T07:11:11.307Z",
+      "force": true,
+      "kind": "baseline",
+      "scriptCount": 877,
+      "cssCount": 86,
+      "manifestHash": "f796d2155de8c7c0477882ed7238b0d5d8f1a527d64c89f8c884779018dc42b6",
+      "newsUrl": null
+    },
+    {
+      "snapshotId": "game-20261216-1352__199535d2",
+      "build": "game-20261216-1352",
+      "version": "0.3.156",
+      "date": "2026-12-16T06:53:46.900Z",
+      "capturedAt": "2026-12-17T06:26:15.761Z",
       "force": true,
       "kind": "silent",
       "scriptCount": 877,
       "cssCount": 86,
-      "manifestHash": "f796d2155de8c7c0477882ed7238b0d5d8f1a527d64c89f8c884779018dc42b6",
-      "newsUrl": "https://nightcamp.app/news/patch-0-3-155"
+      "manifestHash": "199535d201de0ce57aced185a20a22fc49c41061f3c0172ef49d40eef9cff63e",
+      "newsUrl": null
     }
   ]
 }
