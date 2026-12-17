@@ -218,12 +218,30 @@ async function captureLiveSnapshot(store, options = {}) {
   const onlineServer = rootData?.onlineServer || parsed.onlineServers || null;
   const newsUrl = findNewsForVersion(newsList, versionData?.version);
 
+  // Also detect equivalent build/scripts/css/named-inline when migrating from older pre-filter snapshots
+  const sameScriptsAndCss =
+    Boolean(previousSnap) &&
+    JSON.stringify((previousSnap.scripts || []).map((s) => s.hash)) ===
+      JSON.stringify(parsed.scripts.map((s) => s.hash)) &&
+    JSON.stringify((previousSnap.stylesheets || []).map((c) => c.href)) ===
+      JSON.stringify(parsed.stylesheets.map((c) => c.href)) &&
+    JSON.stringify(
+      (previousSnap.inlineScripts || [])
+        .filter((s) => /^nc-/i.test(String(s.id || '')))
+        .map((s) => `${s.id}:${s.hash}`)
+    ) ===
+      JSON.stringify(
+        parsed.inlineScripts
+          .filter((s) => /^nc-/i.test(String(s.id || '')))
+          .map((s) => `${s.id}:${s.hash}`)
+      );
+
   const isSameBuildAndManifest =
     previousSnap &&
     previousSnap.build === activeBuild &&
     previousSnap.version === versionData?.version &&
-    previousSnap.manifestHash === parsed.manifestHash &&
-    previousSnap.onlineServer === onlineServer;
+    previousSnap.onlineServer === onlineServer &&
+    (previousSnap.manifestHash === parsed.manifestHash || sameScriptsAndCss);
 
   // Hydrate CSS hashes if enabled
   if (hashCss && parsed.stylesheets.length > 0 && (!isSameBuildAndManifest || !previousSnap?.stylesheets?.[0]?.sha256)) {
@@ -251,6 +269,15 @@ async function captureLiveSnapshot(store, options = {}) {
   const newlyPublishedNews = newsList.filter((n) => !prevNewsSet.has(n.url));
 
   if (isSameBuildAndManifest && !options.forceSnapshot) {
+    let snapDirty = false;
+    // Upgrade legacy pre-filter snapshot manifestHash so Cloudflare injected scripts never re-trigger
+    if (previousSnap && previousSnap.manifestHash !== parsed.manifestHash) {
+      previousSnap.manifestHash = parsed.manifestHash;
+      previousSnap.inlineScripts = parsed.inlineScripts;
+      previousSnap.indexHtmlHash = parsed.indexHtmlHash;
+      snapDirty = true;
+    }
+
     // In PC mode (non-CI), ensure missing CAS files are hydrated if user didn't cache them before
     if (downloadCas && !ciMode) {
       const casStats = await hydrateScriptsWithCas(parsed.scripts, store, {
@@ -263,12 +290,17 @@ async function captureLiveSnapshot(store, options = {}) {
       if (!silentProgress) clearProgressLine();
       if (casStats.downloaded > 0) {
         previousSnap.scripts = parsed.scripts;
-        store.saveSnapshot(previousSnap);
+        snapDirty = true;
       }
+    }
+
+    if (snapDirty && previousSnap) {
+      store.saveSnapshot(previousSnap);
     }
 
     state.lastCheckedAt = new Date().toISOString();
     state.etags = nextEtags;
+    state.latestManifestHash = parsed.manifestHash;
     state.latestNewsUrls = newsList.map((n) => n.url);
     store.saveState(state);
 
@@ -648,6 +680,30 @@ async function handleWatch(store, flags = {}, options = {}) {
   let consecutiveErrors = 0;
   let lastErrorLogAt = 0;
   const HEARTBEAT_LOG_MS = 10 * 60 * 1000; // 10 minutes for non-TTY daemon logs
+  const SILENT_SPAM_WINDOW_MS = 15 * 60 * 1000;
+  const recentSilentByBuild = new Map(); // "version|build" -> timestamps[]
+
+  function isSilentSpamBlocked(diffReport) {
+    if (!diffReport || diffReport.patchKind !== 'silent') return false;
+    const s = diffReport.summary || {};
+    const zeroRealDiff =
+      (s.modifiedScripts || 0) === 0 &&
+      (s.addedScripts || 0) === 0 &&
+      (s.removedScripts || 0) === 0 &&
+      (s.modifiedCss || 0) === 0 &&
+      (s.addedCss || 0) === 0 &&
+      (s.removedCss || 0) === 0 &&
+      !diffReport.buildChanged &&
+      !diffReport.serverChanged;
+    if (zeroRealDiff) return true;
+
+    const key = `${diffReport.to?.version || ''}|${diffReport.to?.build || ''}`;
+    const now = Date.now();
+    const recent = (recentSilentByBuild.get(key) || []).filter((ts) => now - ts < SILENT_SPAM_WINDOW_MS);
+    recent.push(now);
+    recentSilentByBuild.set(key, recent);
+    return recent.length > 2;
+  }
 
   async function tick() {
     if (stopped) return;
@@ -670,27 +726,33 @@ async function handleWatch(store, flags = {}, options = {}) {
 
       if (res.status === 'changed' && res.diffReport) {
         clearProgressLine();
-        process.stdout.write('\x07');
-        printDiffConsole(res.diffReport, { full: false });
-        if (res.reportPaths) {
-          console.log(`  ${C.green}🌐 HTML Report:${C.reset} ${res.reportPaths.htmlPath}`);
-          if (flags.open) openFileInBrowser(res.reportPaths.htmlPath);
-        }
-        if (autoPush) {
-          const pushed = tryAutoPushReports(
-            path.dirname(store.dataDir),
-            `v${res.snapshot.version} (${res.snapshot.build})`
+        if (isSilentSpamBlocked(res.diffReport)) {
+          console.warn(
+            `${C.yellow}[${nowStr}] 🛡 Anti-Spam Guard: ข้ามการส่ง Discord/Auto-Push สำหรับ Silent Change ซ้ำบน ${res.diffReport.to?.build} (ไม่พบไฟล์ JS/CSS เปลี่ยนแปลงจริงหรือเกินโควต้า)${C.reset}`
           );
-          if (pushed) {
-            console.log(`  ${C.cyan}☁️ Push รายงานขึ้น GitHub Pages เรียบร้อยแล้ว${C.reset}`);
+        } else {
+          process.stdout.write('\x07');
+          printDiffConsole(res.diffReport, { full: false });
+          if (res.reportPaths) {
+            console.log(`  ${C.green}🌐 HTML Report:${C.reset} ${res.reportPaths.htmlPath}`);
+            if (flags.open) openFileInBrowser(res.reportPaths.htmlPath);
           }
-        }
-        if (webhookUrl) {
-          try {
-            await sendDiscordWebhook(webhookUrl, res.diffReport, buildCiReportLinks(res.reportPaths));
-            console.log(`  ${C.magenta}📣 ส่งแจ้งเตือนเข้า Discord Webhook แล้ว${C.reset}`);
-          } catch (err) {
-            console.error(`  ${C.red}⚠ Webhook Error: ${err.message}${C.reset}`);
+          if (autoPush) {
+            const pushed = tryAutoPushReports(
+              path.dirname(store.dataDir),
+              `v${res.snapshot.version} (${res.snapshot.build})`
+            );
+            if (pushed) {
+              console.log(`  ${C.cyan}☁️ Push รายงานขึ้น GitHub Pages เรียบร้อยแล้ว${C.reset}`);
+            }
+          }
+          if (webhookUrl) {
+            try {
+              await sendDiscordWebhook(webhookUrl, res.diffReport, buildCiReportLinks(res.reportPaths));
+              console.log(`  ${C.magenta}📣 ส่งแจ้งเตือนเข้า Discord Webhook แล้ว${C.reset}`);
+            } catch (err) {
+              console.error(`  ${C.red}⚠ Webhook Error: ${err.message}${C.reset}`);
+            }
           }
         }
       } else if (res.status === 'news-only') {

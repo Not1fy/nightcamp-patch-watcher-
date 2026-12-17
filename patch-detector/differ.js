@@ -681,9 +681,14 @@ function compareStylesheets(oldCss = [], newCss = []) {
   return { added, removed, modified };
 }
 
+const INJECTED_INLINE_PREVIEW_RE =
+  /__CF\$cv\$params|\/cdn-cgi\/|challenge-platform|cloudflareinsights|rocket-loader|cf-beacon|contentDocument\|\|\(a\.contentWindow&&a\.contentWindow\.document\)/i;
+
 function compareInlineScripts(oldInline = [], newInline = []) {
-  const oldMap = new Map(oldInline.map((s) => [s.id, s]));
-  const newMap = new Map(newInline.map((s) => [s.id, s]));
+  const cleanOld = oldInline.filter((s) => !INJECTED_INLINE_PREVIEW_RE.test(String(s?.preview || '')));
+  const cleanNew = newInline.filter((s) => !INJECTED_INLINE_PREVIEW_RE.test(String(s?.preview || '')));
+  const oldMap = new Map(cleanOld.map((s) => [s.id, s]));
+  const newMap = new Map(cleanNew.map((s) => [s.id, s]));
   const changes = [];
 
   for (const [id, item] of newMap.entries()) {
@@ -883,6 +888,7 @@ function compareSnapshots(oldSnap, newSnap, store, options = {}) {
   const versionChanged = (oldSnap?.version || null) !== (newSnap?.version || null);
   const buildChanged = (oldSnap?.build || null) !== (newSnap?.build || null);
   const serverChanged = (oldSnap?.onlineServer || null) !== (newSnap?.onlineServer || null);
+  const namedInlineDiff = inlineDiff.filter((c) => /^nc-/i.test(String(c.id || '')));
   const hasCodeChanges =
     modifiedFiles.length > 0 ||
     addedFiles.length > 0 ||
@@ -890,7 +896,7 @@ function compareSnapshots(oldSnap, newSnap, store, options = {}) {
     cssDiff.modified.length > 0 ||
     cssDiff.added.length > 0 ||
     cssDiff.removed.length > 0 ||
-    inlineDiff.length > 0;
+    namedInlineDiff.length > 0;
 
   let patchKind = 'none';
   if (versionChanged) {

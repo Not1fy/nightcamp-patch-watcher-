@@ -343,6 +343,15 @@ function extractModuleHeader(jsCode) {
   };
 }
 
+// Ignore dynamic proxy / CDN / bot-protection / analytics inline scripts (e.g. Cloudflare JSD __CF$cv$params)
+// whose random ray ID / timestamp changes on every single HTTP request and would otherwise cause false hotfix spam.
+const INJECTED_INLINE_SCRIPT_RE =
+  /__CF\$cv\$params|\/cdn-cgi\/|challenge-platform|cloudflareinsights|static\.cloudflareinsights|rocket-loader|cf-beacon|data-cf-beacon|gtag\(|googletagmanager/i;
+
+function isInjectedProxyInlineScript(attrs = '', body = '') {
+  return INJECTED_INLINE_SCRIPT_RE.test(`${attrs}\n${body}`);
+}
+
 function parseBuildIndexHtml(html) {
   const text = String(html || '');
 
@@ -366,7 +375,7 @@ function parseBuildIndexHtml(html) {
     });
   }
 
-  // Capture inline scripts (non-src) so silent inline edits are never missed
+  // Capture legitimate inline scripts (non-src, excluding dynamic Cloudflare/CDN injected scripts)
   const inlineScripts = [];
   const inlineRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
   let inlineIdx = 0;
@@ -375,6 +384,7 @@ function parseBuildIndexHtml(html) {
     if (/\bsrc\s*=/i.test(attrs)) continue;
     const body = (m[2] || '').trim();
     if (!body) continue;
+    if (isInjectedProxyInlineScript(attrs, body)) continue;
     const idMatch = attrs.match(/\bid=["']([^"']+)["']/i);
     inlineScripts.push({
       index: inlineIdx++,
@@ -401,6 +411,11 @@ function parseBuildIndexHtml(html) {
     });
   }
 
+  // Strip injected Cloudflare/proxy scripts before hashing index.html
+  const normalizedHtml = text.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (full, attrs, body) =>
+    isInjectedProxyInlineScript(attrs || '', body || '') ? '' : full
+  );
+
   const manifestBasis = JSON.stringify({
     scripts: scripts.map((s) => s.hash),
     inlineScripts: inlineScripts.map((s) => `${s.id}:${s.hash}`),
@@ -414,7 +429,7 @@ function parseBuildIndexHtml(html) {
     scripts,
     inlineScripts,
     stylesheets,
-    indexHtmlHash: sha256(text),
+    indexHtmlHash: sha256(normalizedHtml),
     manifestHash: sha256(manifestBasis)
   };
 }
@@ -534,6 +549,7 @@ module.exports = {
   fetchNewsSitemap,
   fetchNewsArticleText,
   parseNewsArticleHtml,
+  isInjectedProxyInlineScript,
   fetchBuildIndexHtml,
   parseRootRedirectHtml,
   parseNewsSitemapXml,

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "snapshotId": "game-20261216-1352__433a5896",
-  "capturedAt": "2026-12-17T06:56:46.842Z",
+  "snapshotId": "game-20261216-1352__b826fa08",
+  "capturedAt": "2026-12-17T08:26:53.190Z",
   "build": "game-20261216-1352",
   "versionJsonBuild": "game-20261216-1352",
   "redirectBuild": "game-20261216-1352",
@@ -120,8 +120,8 @@
       "lastmod": "2026-11-21T15:16:50.534Z"
     }
   ],
-  "indexHtmlHash": "4dea4e681063fe553227aa424e4dd9de9282285657a9165896cd1811fd231560",
-  "manifestHash": "433a589691e4516fbb99db8521bce102a94da211d236afd32a9aa4657fca0254",
+  "indexHtmlHash": "04c83d9e5d7d0906fef0838af4c59da9e0ef23e90b4056cd7a90da7b596fce28",
+  "manifestHash": "b826fa08bf07c002412bc991471845d1745be9529410910b79abc5cbf2f2c1de",
   "scripts": [
     {
       "index": 0,
@@ -8933,7 +8933,7 @@
     {
       "index": 5,
       "id": "inline-6",
-      "hash": "92fe74dc3f6d58d8516239faafac7b8e9322e1ec5050a29ad8265b0b9725e3ab",
+      "hash": "dfb25afc45d57c2ace9dd79a4c0a4bc91264486bade84d0835de269728870729",
       "byteLength": 1097,
       "preview": "(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerH"
     }
