@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "lastCheckedAt": "2026-12-17T06:46:38.545Z",
+  "lastCheckedAt": "2026-12-17T06:47:24.249Z",
   "etags": {
     "versionJson": "\"a79c7a82fa7d3daee98b48d5182a8257\"",
     "rootHtml": "\"fb79326b697518ba6b5d90075427ef47\"",
     "sitemapXml": null
   },
-  "latestSnapshotId": "game-20261216-1352__9764e6f3",
+  "latestSnapshotId": "game-20261216-1352__9696b2b8",
   "latestBuild": "game-20261216-1352",
   "latestVersion": "0.3.156",
   "latestOnlineServer": "https://nightfall.nightcamp.app",
-  "latestManifestHash": "9764e6f3b2064c01499be94f4860a62d88efff2787005d41d35feea23523e96b",
+  "latestManifestHash": "9696b2b851f6657c9be5553ace9d7ac83c3ec9fa51640db5b57677bdaa3e0053",
   "latestNewsUrls": [
     "https://nightcamp.app/news/patch-0-3-155",
     "https://nightcamp.app/news/patch-0-3-154",
@@ -576,6 +576,19 @@
       "scriptCount": 877,
       "cssCount": 86,
       "manifestHash": "9764e6f3b2064c01499be94f4860a62d88efff2787005d41d35feea23523e96b",
+      "newsUrl": null
+    },
+    {
+      "snapshotId": "game-20261216-1352__9696b2b8",
+      "build": "game-20261216-1352",
+      "version": "0.3.156",
+      "date": "2026-12-16T06:53:46.900Z",
+      "capturedAt": "2026-12-17T06:47:15.625Z",
+      "force": true,
+      "kind": "silent",
+      "scriptCount": 877,
+      "cssCount": 86,
+      "manifestHash": "9696b2b851f6657c9be5553ace9d7ac83c3ec9fa51640db5b57677bdaa3e0053",
       "newsUrl": null
     }
   ]
