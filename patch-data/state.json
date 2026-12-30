@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastCheckedAt": "2026-12-30T06:48:11.762Z",
+  "lastCheckedAt": "2026-12-30T12:12:09.042Z",
   "etags": {
     "versionJson": "\"082b79b0d9f1602de3e571735de36d02\"",
     "rootHtml": "\"fb79326b697518ba6b5d90075427ef47\"",
@@ -8,7 +8,7 @@
   },
   "latestSnapshotId": "game-20261230-1322",
   "latestBuild": "game-20261230-1322",
-  "latestVersion": "0.3.158",
+  "latestVersion": "0.3.159",
   "latestOnlineServer": "https://nightfall.nightcamp.app",
   "latestManifestHash": "1f07c825acab23413be4841f5839cb3bdff7c63e7061a19df276d0674b354e6c",
   "latestNewsUrls": [
@@ -269,11 +269,11 @@
     {
       "snapshotId": "game-20261230-1322",
       "build": "game-20261230-1322",
-      "version": "0.3.158",
-      "date": "2026-12-25T15:27:14.290Z",
-      "capturedAt": "2026-12-30T06:45:56.458Z",
+      "version": "0.3.159",
+      "date": "2026-12-30T06:23:51.576Z",
+      "capturedAt": "2026-12-30T06:48:53.061Z",
       "force": true,
-      "kind": "silent",
+      "kind": "baseline",
       "scriptCount": 954,
       "cssCount": 102,
       "manifestHash": "1f07c825acab23413be4841f5839cb3bdff7c63e7061a19df276d0674b354e6c",
