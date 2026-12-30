@@ -1,5 +1,138 @@
 [
   {
+    "reportFile": "diff_game-20261225-2226_to_game-20261230-1322.html",
+    "mdFile": "diff_game-20261225-2226_to_game-20261230-1322.md",
+    "date": "2026-12-25T15:27:14.290Z",
+    "generatedAt": "2026-12-30T06:45:58.586Z",
+    "patchKind": "silent",
+    "force": true,
+    "fromVersion": "0.3.158",
+    "toVersion": "0.3.158",
+    "fromBuild": "game-20261225-2226",
+    "toBuild": "game-20261230-1322",
+    "newsUrl": null,
+    "summary": {
+      "modifiedScripts": 229,
+      "addedScripts": 49,
+      "removedScripts": 13,
+      "totalAddedLines": 27711,
+      "totalRemovedLines": 8094
+    },
+    "watchlist": [
+      "shinobi",
+      "assassin",
+      "drop",
+      "rune",
+      "market",
+      "auto",
+      "code",
+      "event"
+    ],
+    "notes": [
+      "Arcana มาใหม่: พร้อมระบบโหวต",
+      "ซามูไร Class 3",
+      "ประมูลออร่าปีศาจเงา",
+      "แดนปีศาจแดง แมพ PK : บอสใหม่ 4 ตัว ผู้เล่น Lv 90 ขึ้นไปตีกันได้ ดรอป +25% มีผ้าคลุมใหม่ 8 ผืนให้ Craft",
+      "อันดับ PK รายสัปดาห์: ชนะ PK ได้แต้มและถ่านศึก (เปิด AUTO ไม่นับ) อันดับ 1-10 ได้ถ่านศึกเพิ่มสูงสุด 50 ถ่าน",
+      "ปรับสมดุล 22 อาชีพ 82 สกิล: นักพรต นักดาบ อัศวินมังกร นักล่าหมาป่า ผู้เลี้ยงดวงไฟ และซามูไรคลาส 2 แรงขึ้น",
+      "AUTO Premium: เซฟค่าได้ 3 ช่อง แชร์ให้เพื่อนด้วยโค้ด กันขายได้ทั้งหมวด และเลือกไม่ทำเควสได้",
+      "แดนฝันร้าย: อาวุธในหีบแต่ละฉากเพิ่มจาก 20 เป็น 38 แบบ โอกาสได้อาวุธรวมเท่าเดิม หลุดกลางห้องแล้วไม่เสียหีบ",
+      "ห้วงกระจกราตรี: แหวนและต่างหูทั้ง 8 ชิ้นตีบวกได้ถึง +10 และราดหรือล้างรอยแปดเปื้อนได้",
+      "ตู้ไข่ ตู้ปีก และตู้สัตว์เลี้ยงโฉมใหม่: ลองใส่ของได้ในหน้าอัตราออก ราคาและโอกาสเท่าเดิม",
+      "กระเป๋า: ล็อกชุดประจำอาชีพได้ ถามก่อนใช้สัตว์เลี้ยงที่ยังเทรดได้ และรวมร่างสัตว์เลี้ยงส่วนที่เกิน 200 ชิ้นได้",
+      "4 ภาษา: เวียดนาม อินโดนีเซีย จีนตัวย่อ เกาหลี"
+    ],
+    "ai": null,
+    "numericTweaks": [
+      {
+        "file": "statuses.js",
+        "key": "chance",
+        "oldVal": 15,
+        "newVal": 25,
+        "deltaPct": 66.7
+      },
+      {
+        "file": "class2_skills_b.js",
+        "key": "stun",
+        "oldVal": 0.8,
+        "newVal": 0.5,
+        "deltaPct": -37.5
+      },
+      {
+        "file": "ninjastars.js",
+        "key": "echoK",
+        "oldVal": 0.15,
+        "newVal": 0.4,
+        "deltaPct": 166.7
+      },
+      {
+        "file": "ninjastars.js",
+        "key": "finK",
+        "oldVal": 1.5,
+        "newVal": 2,
+        "deltaPct": 33.3
+      },
+      {
+        "file": "jobs3_skills_a.js",
+        "key": "ยุคน้ำแข็ง.roCd",
+        "oldVal": 12,
+        "newVal": 10,
+        "deltaPct": -16.7
+      },
+      {
+        "file": "jobs3_archmage.js",
+        "key": "CONV_K",
+        "oldVal": 0.1,
+        "newVal": 0.15,
+        "deltaPct": 50
+      },
+      {
+        "file": "jobs3_archmage.js",
+        "key": "life",
+        "oldVal": 6,
+        "newVal": 8,
+        "deltaPct": 33.3
+      },
+      {
+        "file": "jobs3_skills_b.js",
+        "key": "weak",
+        "oldVal": 0.2,
+        "newVal": 0.3,
+        "deltaPct": 50
+      },
+      {
+        "file": "jobs3_skills_b.js",
+        "key": "sweepSteal",
+        "oldVal": 0.005,
+        "newVal": 0.003,
+        "deltaPct": -40
+      },
+      {
+        "file": "jobs3_skills_c.js",
+        "key": "PP_THREAD.share",
+        "oldVal": 0.4,
+        "newVal": 0.6,
+        "deltaPct": 50
+      },
+      {
+        "file": "jobs3_berserker.js",
+        "key": "RAGE_RULE.heavy",
+        "oldVal": 8,
+        "newVal": 10,
+        "deltaPct": 25
+      },
+      {
+        "file": "jobs3_berserker.js",
+        "key": "RAGE_RULE.light",
+        "oldVal": 5,
+        "newVal": 7,
+        "deltaPct": 40
+      }
+    ],
+    "newImagesCount": 48,
+    "devCommentsCount": 45
+  },
+  {
     "reportFile": "diff_game-20261217-1620_to_game-20261225-2226.html",
     "mdFile": "diff_game-20261217-1620_to_game-20261225-2226.md",
     "date": "2026-12-25T15:27:14.290Z",
